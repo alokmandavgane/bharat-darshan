@@ -2450,6 +2450,39 @@ docs/DEPLOY.md).
     comes into its own from about 1,500 km of view height in; whether it wants to open
     closer than the home view is a look question for the owner.
 
+- 2026-12-23: the textures looked at again, for what they cost and how they are drawn.
+  - **Heights a fifth smaller, sample for sample the same.** A pack may now be
+    `int16-split`: the residuals zigzagged and stored as every low byte, then every high one
+    (`pack.write(split=True)`). All 39 heights packs use it: 13.6 MB to 10.7, the first tier's
+    745 KB to 587, the fine tier's 2.94 MB to 2.29, the first-view tier 952 KB to 798,
+    `public/data` 29 MB to 25. It is a dtype of its own so that a tab left open across a
+    deploy skips a new pack instead of drawing noise. Measured and not taken: a median
+    predictor (2% more, a slower decode) and other predictors for the 8-bit packs (about 5%).
+  - **The fine tier waits until the screen can show it** (`loadFinerTier` in `index.js`): it
+    is fetched once a texel of the first tier is wider than a device pixel. A laptop asks at
+    once, as before; a phone's home view is 5.2 km to a pixel against 3.5, so its first visit
+    is 2.3 MB of data instead of 5.7 (JSON counted uncompressed) until it zooms in or opens
+    a state. On the Pixel 7 Pro the tier is on screen 0.4 s after the zoom, off a local
+    server, with no long task.
+  - **Packs are decoded in a worker** (`pack-worker.js`), half floats included, so the
+    decode no longer runs on the main thread during the entrance or a zoom. Without a worker
+    it falls back to the main thread.
+  - **Less flicker.** Zoomed out, a pixel spans two or three height texels and took its slope
+    from one of them; it now averages four (`pixelNormal`). The paper grain was at one size
+    on the ground, 5 to 15 texels to a pixel at home and 10 pixels to a texel close up; it
+    now follows the zoom in octaves (`paperGrain`), so there is tooth at every distance.
+    Against a 25-sample render, the flicker as the model moves is down 40% at both a laptop's
+    and a phone's home view, with the contrast unchanged. Mipmaps on the heights were tried
+    and lose contrast for little gain.
+  - **What it costs**: on the Pixel 7 Pro a home frame is level (8.3-10.2 ms against
+    9.2-10.8). It is all vertices there -- a one-pixel viewport takes as long -- so the
+    grid's triangles go in columns eight quads wide (`grid.js`), and arithmetic in the
+    fragment shader is not worth chasing on a phone. On the M2 Max at 2560x1600 it is 4.3 to
+    4.9 ms, after sparing the sea the slopes and leaving out the middle of the backdrop,
+    which the plate always covers (0 pixels differ, at 30x relief and the lowest tilt too).
+  - **Next, if a phone needs it**: the medium tier's grid is 512 rows for a screen that shows
+    a cell in about a pixel at home; a coarser index there would cut the frame most.
+
 - 2026-10-29: the app runs under a path as well as at a domain's root, for the move to
   apps.alokm.com/darshan/ (one Cloudflare Pages site for the owner's apps, assembled by
   `/Users/alokm/dev/alokm-apps`; darshan.alokm.com becomes a 301 there). This settles the
