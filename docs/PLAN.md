@@ -1205,8 +1205,8 @@ docs/DEPLOY.md).
   JS (three.js 130 KB, app 12 KB). Still open from Phase 0: the real-device check
   (>= 30 fps on the reference phone) and the owner's verdict on the look. Both need a
   phone and eyes; nothing in the sandbox can stand in for them.
-- 2026-09-20: hosting decided: Cloudflare Pages at darshan.alokm.com. Project
-  settings, caching headers, limits and the setup steps are in
+- 2026-09-20: hosting decided: Cloudflare Pages at darshan.alokm.com (since 2026-10-29
+  apps.alokm.com/darshan, below). Project settings, caching headers, limits and the setup steps are in
   [docs/DEPLOY.md](DEPLOY.md). This closes open question 2.
 - 2026-09-20, third session: Phase 1 begun with picking and tap selection. Picking
   runs on the CPU: the pointer ray marches down the surface the mesh actually draws
@@ -1251,7 +1251,7 @@ docs/DEPLOY.md).
   shell (`/en`, `/hi`, canonical + hreflang); `tools/share-image.mjs` renders
   `public/share/og-{en,hi}.jpg` from the app in poster mode (`?poster=1`) with
   Playwright, a tool rather than a dependency. Site URL for the tags: `SITE_URL` env
-  or darshan.alokm.com.
+  or the live address.
 - 2026-09-20, third feedback round. The sheet body now ends at the bottom of the
   screen at every snap and scrolls whenever the sheet is open (it scrolled only at
   full, and the half sheet clipped its content); an open sheet also counts as camera
@@ -2534,12 +2534,16 @@ docs/DEPLOY.md).
     - **Left**: Chandigarh cannot be seen when opened on this page, nor most of Puducherry,
       Daman, Sikkim or Uttarakhand: they are low among tall neighbours, as before. About
       twenty single texels of one state inside another (two near Goa) can show as specks
-      close up; the raster should lose them in step 1, as the outlines do. The people page's
-      share cards (`og-en-people.jpg`, `og-hi-people.jpg`) still show the old look.
+      close up; the raster should lose them in step 1, as the outlines do.
+  - **The old address is gone from the repo.** darshan.alokm.com no longer resolves, so
+    apps.alokm.com/darshan is now the default in `vite.config.js`, `index.html` and
+    `tools/qr-image.py`, [docs/DEPLOY.md](DEPLOY.md) describes the deploy as it is (from
+    `alokm-apps`; a push deploys nothing), and every share card and QR code is rendered
+    again. A QR code printed before this one is dead unless the old name is brought back.
 
 - 2026-10-29: the app runs under a path as well as at a domain's root, for the move to
   apps.alokm.com/darshan/ (one Cloudflare Pages site for the owner's apps, assembled by
-  `/Users/alokm/dev/alokm-apps`; darshan.alokm.com becomes a 301 there). This settles the
+  `/Users/alokm/dev/alokm-apps`; darshan.alokm.com was retired the same day). This settles the
   "considered, not decided" note under 2026-10-28, by a different route: a path on a shared
   Pages site rather than a Worker. How to build it is in [docs/DEPLOY.md](DEPLOY.md).
   - **The path is Vite's `--base`**: `DATA_BASE` is `${import.meta.env.BASE_URL}data/` and
@@ -2555,9 +2559,8 @@ docs/DEPLOY.md).
     two rules cover `/atlas/*` and `/state/*` without a language, which under a path would
     otherwise get the apps landing page; there can be no catch-all, as Pages rewrites
     before it serves files.
-  - **Left for the move itself**: the share cards and the QR codes still say and encode
-    darshan.alokm.com, which will keep working as a redirect. public/share/README.md has
-    the commands to render them for the new address.
+  - **Left for the move itself**: the share cards and the QR codes still said and encoded
+    darshan.alokm.com, which does not redirect. Rendered again on 2026-12-23.
 
 - 2026-10-29: ambient occlusion computed on the GPU instead of shipped. It was 7.3 MB of
   the 8.2 MB of shade packs, and the heights the client already has decide all of it.
