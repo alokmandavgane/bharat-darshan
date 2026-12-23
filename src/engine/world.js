@@ -16,9 +16,10 @@ import { heightTexture, zeroTexture } from './textures.js';
  * How far in from the plate's rect the backdrop can never be seen, in km: the 420 the
  * plate fades in over (terrain.frag's rim), plus as far as the tallest relief the slider
  * allows (240 km, at 30x) hides or shows behind itself at the lowest tilt (25 degrees).
- * Inside that every pixel of it used to be shaded and then drawn over.
+ * Inside that every pixel of it used to be shaded and then drawn over, and the pipeline
+ * ships no relief there (pipeline/03_world.py, COVERED_KM; test/world.test.js).
  */
-const COVERED_KM = 420 + 240 / Math.tan((25 * Math.PI) / 180);
+export const COVERED_KM = 420 + 240 / Math.tan((25 * Math.PI) / 180);
 
 /**
  * @param {{ data: any, terrain: any, grid: number, occlusion: any }} opts  data: the world pack pair

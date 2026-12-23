@@ -8,7 +8,8 @@ down, India in the middle one -- from a low zoom of the same elevation source, a
 engine lays it under the plate as a backdrop.
 
 Outputs:
-  terrain/world-heights.bin.gz   int16 steps along the rendered curve over the wide rect
+  terrain/world-heights.bin.gz   int16 steps along the rendered curve over the wide rect,
+                                 flat where no view can show it (unseen)
   terrain/world-coast.bin.gz     uint8 at half resolution: coastal shadow, and the engine's
                                  ambient occlusion parameters (02_dem.ao_params)
 
@@ -38,6 +39,14 @@ SCALE = 3.0          # tiles of the project grid across and down, India in the m
 HEIGHT_PX = 640      # about 16 km per pixel: a backdrop, and now on by default, so it is kept small
 ZOOM = 4             # terrain tiles at roughly 10 km per pixel
 OCEAN_STEP_M = 50.0  # coarser than the country tiers: this is scenery, not bathymetry
+# Where the sheet is never on screen its heights are one flat sea, which costs nothing to
+# ship: past the round pool it fades out in (terrain.frag.glsl, uPool, gone by 0.86 of the
+# half-size) and under the plate (src/engine/world.js, COVERED_KM). Both keep a margin for
+# what a visible pixel reads around itself: the occlusion's 66 km, or one cell of the
+# coarsest mesh, 41 km, and a texel for the filtering. test/world.test.js holds the centre to what the engine covers.
+POOL_END = 0.90
+COVERED_KM = 935.0
+MARGIN_KM = 100.0
 
 
 def world_rect():
@@ -77,6 +86,16 @@ def sample(mosaic, xr, width, height, rect):
     return dem.sample_bilinear(mosaic, mx, my)
 
 
+def unseen(width, height, km):
+    """The pixels no view can show, and the flat centre's size in km."""
+    x = ((np.arange(width) + 0.5) / width * 2 - 1)[None, :]
+    y = ((np.arange(height) + 0.5) / height * 2 - 1)[:, None]
+    plate = (grid.E_MAX - grid.E_MIN) / 1000.0, (grid.N_MAX - grid.N_MIN) / 1000.0
+    hole = [max(0.0, p - 2 * (COVERED_KM + MARGIN_KM)) for p in plate]
+    centre = (np.abs(x) * km[0] < hole[0]) & (np.abs(y) * km[1] < hole[1])
+    return (np.hypot(x, y) > POOL_END) | centre, hole
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--fetch', action='store_true', help='download the tiles first')
@@ -97,7 +116,6 @@ def main():
     land = h > 0.0
     ocean = np.minimum(np.round(np.minimum(h, 0.0) / OCEAN_STEP_M) * OCEAN_STEP_M, -OCEAN_STEP_M)
     h = np.where(land, np.maximum(h, 0.0), ocean)
-    h16 = np.clip(np.round(h), -32768, 32767).astype(np.int16)
 
     km_per_px = km[1] / height
     land2 = dem.box_down(land.astype(np.float32), 2) >= 0.5
@@ -115,17 +133,21 @@ def main():
     coast = np.where(land2, 0.0, 1.0 - np.clip(d / r, 0.0, 1.0))
     coast8 = np.clip(np.round(coast * 255), 0, 255).astype(np.uint8)
 
+    # Last, so the coast above is still measured to the real one.
+    hidden, hole = unseen(width, height, km)
+    h = np.where(hidden, -OCEAN_STEP_M, h)
+
     out = os.path.join(args.out, 'terrain')
     p1 = os.path.join(out, 'world-heights.bin.gz')
     p2 = os.path.join(out, 'world-coast.bin.gz')
     s1 = pack.write(p1, pack.encode_curve(h, dem.HEIGHT_CURVE), 'int16', 'plane', split=True, kind='world-heights',
                     units='m', curve=dem.HEIGHT_CURVE, km_per_px=km_per_px,
                     width_km=round(km[0], 1), height_km=round(km[1], 1), scale=SCALE,
-                    source=f'terrarium z{ZOOM}')
+                    flat_km=[round(v, 1) for v in hole], source=f'terrarium z{ZOOM}')
     s2 = pack.write(p2, coast8, 'uint8', 'plane', kind='world-coast', km_per_px=km_per_px * 2,
                     coast_range_km=dem.COAST_RANGE_KM, ao=dem.ao_params(steps))
-    print(f'  {width}x{height}: {km_per_px:.1f} km/px, heights {h16.min()}..{h16.max()} m, '
-          f'land {land.mean() * 100:.1f}%; wrote {os.path.relpath(p1, ROOT)} ({s1 / 1024:.0f} KB), '
+    print(f'  {width}x{height}: {km_per_px:.1f} km/px, heights {h.min():.0f}..{h.max():.0f} m, '
+          f'land {land.mean() * 100:.1f}%, {hidden.mean() * 100:.0f}% never seen; wrote {os.path.relpath(p1, ROOT)} ({s1 / 1024:.0f} KB), '
           f'{os.path.relpath(p2, ROOT)} ({s2 / 1024:.0f} KB)')
 
 
