@@ -563,6 +563,7 @@ export function createEngine({ canvas, store, labelContainer, markerContainer, l
     // keep their lines one screen pixel wide. The block's material is a sibling with its
     // own scalars, so it has to be told too, or it draws them at the scale it was born at.
     const kmPerPx = c.zoom / viewport.h;
+    if (kmPerPx < finerBelow) loadFinerTier();
     terrain.uniforms.uKmPerPx.value = kmPerPx;
     if (block) block.material.uniforms.uKmPerPx.value = kmPerPx;
     lines?.setView(viewport.w, viewport.h, c.zoom);
@@ -580,6 +581,28 @@ export function createEngine({ canvas, store, labelContainer, markerContainer, l
    * finer, and this floor moves with it instead of staying a constant.
    */
   let zoomFloor = 0;
+
+  /**
+   * The finer country tier, fetched once the camera is close enough for the screen to show
+   * it: when a texel of the first tier is wider than a device pixel. That is at once on a
+   * laptop. A phone's home view is 5 km to a pixel against the first tier's 3.5, so there
+   * the finer one's 2.7 MB wait for a zoom or a state, and many visits never ask for them.
+   * The zoom floor is well past this point, so the closest zoom is not held back for long.
+   */
+  let finerBelow = 0;          // km per CSS pixel; 0 when there is nothing finer to fetch
+
+  function loadFinerTier() {
+    finerBelow = 0;
+    loadTier(manifest, quality.heightTier)
+      .then((t) => {
+        terrain.setTier(t);
+        field = createHeightfield(t, sizeKm, terrain.grid);
+        countryKmPerPx = sizeKm.h / t.heights.height;
+        refreshZoomFloor();
+        invalidate();
+      })
+      .catch((err) => console.warn('finer tier skipped:', err));
+  }
 
   function refreshZoomFloor() {
     const kmPerPx = block && localKmPerPx ? localKmPerPx : countryKmPerPx;
@@ -1166,7 +1189,7 @@ export function createEngine({ canvas, store, labelContainer, markerContainer, l
     }, { easing: easeOutCubic, onDone: () => { cancelRelief = null; cameraTouched = false; } });
   }
 
-  // --- loading: first-view tier first, finer tier in the background for capable devices
+  // --- loading: first-view tier first, the finer one when a capable device zooms in to it
   async function start() {
     manifest = await loadManifest();
     const states = await loadStates(manifest);
@@ -1223,15 +1246,8 @@ export function createEngine({ canvas, store, labelContainer, markerContainer, l
     store.set('status', 'ready');
     if (backdropWanted) { backdropWanted = false; loadBackdrop(); }
     if (quality.heightTier !== FIRST_TIER && manifest.tiers[quality.heightTier]) {
-      loadTier(manifest, quality.heightTier)
-        .then((t) => {
-          terrain.setTier(t);
-          field = createHeightfield(t, sizeKm, terrain.grid);
-          countryKmPerPx = sizeKm.h / t.heights.height;
-          refreshZoomFloor();
-          invalidate();
-        })
-        .catch((err) => console.warn('finer tier skipped:', err));
+      finerBelow = countryKmPerPx * renderer.getPixelRatio();     // read by applyCamera
+      invalidate();
     }
     return { manifest, quality };
   }
