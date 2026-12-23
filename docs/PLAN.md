@@ -526,7 +526,8 @@ What every layer of a given type gets without writing code:
   is the categories', not a set of ranges.
 - **`choropleth`**: a `values.csv` of `region,value` beside `layer.json`, which carries
   the `scale` (a lower bound and a colour per band), a bilingual `unit` template and an
-  optional `note` for a caveat the legend should show. The build turns the ISO codes into
+  optional `note` for a caveat the legend should show (it ships in the layer's file, not in
+  the manifest). The build turns the ISO codes into
   raster ids; the runtime makes a 256-texel lookup indexed by id and the terrain tints its
   albedo by it, so light, ambient occlusion and grain still go over the top and the relief
   reads under the colour. A region with no value keeps its own clay. Only one choropleth
@@ -580,9 +581,10 @@ What every layer of a given type gets without writing code:
   rather than a marker's, and an area answers before a state does.
 
 - **`prisms`**: `values.csv` of `region,value` exactly as a choropleth's, plus a
-  `height: { domain, km, legend }`. The terrain's vertex shader already reads the ID
-  raster, so a prism is one more lookup there -- a 256-texel table of per-region heights
-  -- and the ground steps up a region at a time. Linear, not square-rooted as a symbol's
+  `height: { domain, km, legend }`. A region is raised as its own piece (`columns.js`): a
+  top on the plate's grid, trimmed on the region's outline, and sides along the outline.
+  How far is one lookup in the vertex shader, a 256-texel table of per-region heights. The
+  plate stays down; it cannot step at a border, only ramp over a cell. Linear, not square-rooted as a symbol's
   radius is: a circle is read by its area and a column by its height. Height is its own
   channel, so unlike two fills a prisms layer and a fill compose into a two-variable map.
   The lift happens on the GPU, so the CPU heightfield the picker marches against has to
@@ -2482,6 +2484,58 @@ docs/DEPLOY.md).
     which the plate always covers (0 pixels differ, at 30x relief and the lowest tilt too).
   - **Next, if a phone needs it**: the medium tier's grid is 512 rows for a screen that shows
     a cell in about a pixel at home; a coarser index there would cut the frame most.
+  - **Then what no view shows, taken out** (the owner: not every data point is needed).
+    - The backdrop's relief is flat past the round pool it fades out in and under the plate
+      (`03_world.py`, `unseen`): 348 KB to 221. `test/world.test.js` holds the flat centre
+      to what the engine covers.
+    - A state package is two packs, not four. The id raster is the edge field's inside, made
+      in the worker (`unitMask`), and the coastal shadow was nothing inside a unit; its
+      occlusion parameters moved to the heights header (`ao`, `shade`). 1,104 KB over 36 states.
+    - The nine census maps ship a list of values each and share one list of districts
+      (`items_from`, `item_values`, `regions/districts-2011.json`, joined by `items.js`):
+      195 KB to 40, gzipped.
+    - Layer notes are out of the manifest, 74 KB to 32 gzipped with the shorter file list. An
+      unfolded legend reads its note from the layer's own file (store `legend`, `notes`).
+    - A phone's first visit is about 170 KB lighter, a tenth. Sixteen views at a laptop's and
+      a phone's size are the same picture: at most 94 pixels differ by more than 2 levels, on
+      Goa's shoreline, where a sliver of the coastal shadow used to reach inside the unit.
+    - Fixed on the way: a fine tier that landed after a state's package gave the block the
+      country's texel size, so its slopes were lit from samples a third as far apart.
+    - **Measured and left**: state edges at half detail (-927 KB, a slightly rougher rim up
+      close); a phone's zoomed-out grid at 256 rows (a quarter of the triangles, 2% of pixels
+      change); line runs under 1 km (-96 KB, the gaps want joining first); state rivers and
+      district lines rounded to 0.1 km (-389 KB).
+  - **A state opened on the population page is a clean column.** Its rim used to drop in
+    spikes: the block's mesh reaches past the outline, and the vertices out there read "no
+    state" and stayed on the ground. The whole block now goes up by its own state's height
+    (`terrain.vert`, `uRegion`), its walls go up with it, and the socket is left at ground
+    level. A gesture's pivot counts the column too (`grab`), so the point under the finger
+    stays put; it was taken at the column's foot. Of taps on Bihar's drawn top, 99% now answer
+    with Bihar, against 79%.
+  - **So is every other state on it** (`columns.js`). They were the plate's own mesh, which
+    can only ramp from one height to the next, a cell wide: sawteeth round each state and
+    along the coast. Each is a piece of its own now, with a trimmed top and upright sides.
+    - The top is trimmed in the shader, on a signed distance made from the border fields and
+      the ID raster (`columnEdgeKm`): 0.06 km off the outline in the fine tier (median; 0.33
+      at the 99th percentile), 0.4 in the coarse. The sides are the outline files the block
+      already used: 36 files, 89 KB gzipped, fetched only for a page that raises states.
+    - The tops are drawn lowest first, so a soft edge has what is behind it to blend with,
+      and soften outside the outline, or a hairline of page showed between states of a height.
+    - The plate leaves out the quads a column stands on (`sortByCover`). On the Mac, a frame
+      at phone size is 1.3 ms against 1.0 with nothing raised (1.5 with the plate whole); at
+      1440x900, 4.0 against 3.7. **Not timed on the Pixel**, which was in use.
+    - A tap on an upright side answers with the state it is the side of, not the ground in
+      front of it (`picking.js`). 95-97% of taps on what is drawn of a column answer with it.
+    - **Found on the way, on every page**: with a wide state open on a phone (over about 1.4 km
+      a pixel) the block's clear rect stood in the way of what was drawn after it, and rivers
+      and railways beside the state went missing. Its edge field says nothing past 2 km, and
+      was asked for more (`stateAa`). That is the only change to pages without a `prisms`
+      layer: home, tilted, cut-out, density and close state views are otherwise the same.
+    - **Left**: Chandigarh cannot be seen when opened on this page, nor most of Puducherry,
+      Daman, Sikkim or Uttarakhand: they are low among tall neighbours, as before. About
+      twenty single texels of one state inside another (two near Goa) can show as specks
+      close up; the raster should lose them in step 1, as the outlines do. The people page's
+      share cards (`og-en-people.jpg`, `og-hi-people.jpg`) still show the old look.
 
 - 2026-10-29: the app runs under a path as well as at a domain's root, for the move to
   apps.alokm.com/darshan/ (one Cloudflare Pages site for the owner's apps, assembled by
@@ -3292,7 +3346,8 @@ docs/DEPLOY.md).
   mask channel, and half the bytes the noisy sea floor cost. The coastal shadow is baked
   at half resolution (`coast-*` packs); the ambient occlusion is computed at that same
   size on the GPU at load (`src/engine/occlusion.js`, a port of
-  `02_dem.ambient_occlusion`, with its steps and curve in each coast pack's `ao` header).
+  `02_dem.ambient_occlusion`, with its steps and curve in each coast pack's `ao` header; a
+  state has no coast pack, so its heights pack carries them).
   Border distance fields are made in the DEM step because the coast must be excluded.
 - The 1024 tier always loads first (first-view budget); medium and high quality tiers
   swap the 2048 tier in afterwards. No 4096 tier yet (zoom-8 tiles are cached).
