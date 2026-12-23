@@ -211,8 +211,8 @@ void main() {
   float mine = 1.0;
   if (uRegion >= 0.0) {
     if (uHasStateEdge > 0.5) {
-      if (stateEdgeKm < -2.0 * aaKm) discard;
-      mine = smoothstep(-aaKm, aaKm, stateEdgeKm);
+      if (stateEdgeKm < -stateAa) discard;
+      mine = smoothstep(-stateAa, stateAa, stateEdgeKm);
     } else if (abs(id - uRegion) >= 0.5) {
       discard;
     }
@@ -247,6 +247,10 @@ void main() {
       acc += w * step(0.5, texture(uIds, luv(p)).r * 255.0);
       wsum += w;
     }
+  // The unit's field says nothing past its range, about 2 km. Asked for a wider blend than
+  // that, from further out, it would leave the block's whole rect standing: clear, but in
+  // the way of whatever is drawn behind it.
+  float stateAa = min(aaKm, 0.95 * uStateEdgeRangeKm);
     shade_ = (acc / wsum) * uShadow.z * (1.0 - inIndia);
   }
   // Outside the cut-out the plate draws nothing -- unless it is drawing the shadow.
@@ -377,7 +381,7 @@ void main() {
   // The socket: the state field when the package is here, else the old raster test
   // feathered over a texel, which is the best a 1.7 km mask can do.
   float socket = uHasStateEdge > 0.5
-    ? smoothstep(-aaKm, aaKm, stateEdgeKm) * step(0.0, uHole)
+    ? smoothstep(-stateAa, stateAa, stateEdgeKm) * step(0.0, uHole)
     : hole * smoothstep(0.0, 1.2 * uBorderTexelKm, min(dInt, dExt));
   float lumd = dot(col, vec3(0.3, 0.59, 0.11));
   col = mix(col, mix(vec3(lumd), col, 0.45) * 0.82, uDim * land * (1.0 - socket));
