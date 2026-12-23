@@ -231,6 +231,7 @@ def validate_layer(layer, folder, registry):
 
 CENSUS_DISTRICTS = 'districts-2011'   # a choropleth drawn on the census's own districts
 CENSUS_RASTER = f'layers/{CENSUS_DISTRICTS}.bin.gz'
+CENSUS_ITEMS = f'regions/{CENSUS_DISTRICTS}.json'   # what every census map says of a district: all but its value
 CENSUS_CACHE = {}
 
 
@@ -300,27 +301,24 @@ def district_names(ids):
     return out
 
 
-def build_census_choropleth(layer, ids, out):
+def census_districts(ids, out):
     """
-    A number per 2011 district, worked out from the census table by the layer's formula.
-    Returns (items, problems): one item per district, so a tap can open its card.
+    The 2011 districts as items, so a tap can open a card: everything a census map says of
+    one but its own number. The maps differ in nothing else, so the list is written once,
+    to CENSUS_ITEMS, and each layer ships its values in the same order.
+    Returns (items, problems).
     """
+    if 'items' in CENSUS_CACHE:
+        return CENSUS_CACHE['items']
     region, table = census_regions(ids, out)
     names = district_names(ids)
-    spec = layer['census']
     problems, items, seen = [], [], set()
     for code, row in sorted(table.items()):
-        missing = [c.lstrip('-') for c in spec['numerator'] + spec['denominator'] if c.lstrip('-') not in row]
-        if missing:
-            return [], [f"census columns not in the table: {', '.join(sorted(set(missing)))}"]
         if code not in region:
             problems.append(f"{code} {row['Name'].strip()}: in the table but not drawn")
             continue
         if code not in names:
             problems.append(f"{code} {row['Name'].strip()}: no name in both languages")
-            continue
-        value = census_lib.measure(row, spec)
-        if value is None:
             continue
         slug = slugify(names[code]['en'])
         if slug in seen:
@@ -328,13 +326,34 @@ def build_census_choropleth(layer, ids, out):
         seen.add(slug)
         items.append({
             'id': slug, 'area_id': code, 'name': names[code], 'region': region[code],
-            'value': value, 'population': row['TOT_P'],
-            'sources': [census_lib.PCA_URL], 'status': 'draft',
+            'population': row['TOT_P'], 'sources': [census_lib.PCA_URL], 'status': 'draft',
         })
-    if items:
-        vals = sorted(i['value'] for i in items)
-        print(f"    {len(items)} districts, {vals[0]} .. {vals[-1]}, median {vals[len(vals) // 2]}")
-    return items, problems
+    path = os.path.join(out, CENSUS_ITEMS)
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump({'items': items}, f, ensure_ascii=False, separators=(',', ':'))
+    print(f'    2011 districts: {len(items)} items -> {CENSUS_ITEMS} ({os.path.getsize(path) // 1024} KB)')
+    CENSUS_CACHE['items'] = items, problems
+    return CENSUS_CACHE['items']
+
+
+def build_census_choropleth(layer, ids, out):
+    """
+    A number per 2011 district, worked out from the census table by the layer's formula.
+    Returns (values, problems): one for each of census_districts' items, null for a district
+    the formula has no answer for.
+    """
+    items, problems = census_districts(ids, out)
+    _region, table = census_regions(ids, out)
+    spec = layer['census']
+    columns = set().union(*table.values())
+    missing = sorted({c.lstrip('-') for c in spec['numerator'] + spec['denominator']} - columns)
+    if missing:
+        return [], [f"census columns not in the table: {', '.join(missing)}"]
+    values = [census_lib.measure(table[i['area_id']], spec) for i in items]
+    vals = sorted(v for v in values if v is not None)
+    if vals:
+        print(f"    {len(vals)} districts, {vals[0]} .. {vals[-1]}, median {vals[len(vals) // 2]}")
+    return values, problems
 
 
 MAX_FILL_BANDS = 8            # src/engine/choropleth.js MAX_BANDS
@@ -1596,10 +1615,11 @@ def build_layer(folder, states, ids, heights, out, registry, models):
         problems += prism_problems
         return finish(layer, [], out, problems, order=lambda i: i['id'], extra={'values': values})
     if layer.get('type') == 'choropleth' and layer.get('regions') == CENSUS_DISTRICTS and not problems:
-        out_items, census_problems = build_census_choropleth(layer, ids, out)
+        values, census_problems = build_census_choropleth(layer, ids, out)
         problems += census_problems
-        return finish(layer, out_items, out, problems, order=lambda i: i['area_id'],
-                      extra={'raster': CENSUS_RASTER, 'regions': CENSUS_DISTRICTS})
+        return finish(layer, [], out, problems, order=lambda i: i['id'],
+                      extra={'raster': CENSUS_RASTER, 'regions': CENSUS_DISTRICTS,
+                             'items_from': CENSUS_ITEMS, 'item_values': values})
     if layer.get('type') == 'choropleth' and not problems:
         values, choro_problems = build_choropleth(layer, folder, by_iso, by_id)
         problems += choro_problems
@@ -1686,6 +1706,9 @@ def finish(layer, out_items, out, problems, order, extra=None):
         data['count'] = len(extra.get('values', out_items))
         if 'detail' in extra:
             data['count'] = len(out_items)
+        if 'item_values' in extra:
+            data['count'] = sum(v is not None for v in extra['item_values'])
+            del data['items']
     os.makedirs(os.path.join(out, 'layers'), exist_ok=True)
     path = os.path.join(out, 'layers', f"{layer['id']}.json")
     with open(path, 'w', encoding='utf-8') as f:

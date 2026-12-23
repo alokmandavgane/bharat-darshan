@@ -9,7 +9,7 @@ import { createGraticule } from './graticule.js';
 import { createWorld } from './world.js';
 import { createOcclusion } from './occlusion.js';
 import { basis, DEFAULT_CAMERA, fitBounds, groundAnchor, MAX_MAGNIFY, projector, setZoomFloor, unwrapYaw, wrapYaw, ZOOM_MIN } from './camera-math.js';
-import { DATA_BASE, loadJson, loadManifest, loadStatePackage, loadStateIndex, loadStates, loadTier, loadWorld, unionBbox } from './data.js';
+import { DATA_BASE, loadJson, loadLayer, loadManifest, loadStatePackage, loadStateIndex, loadStates, loadTier, loadWorld, unionBbox } from './data.js';
 import { createIdle } from './idle.js';
 import { createLabels } from './labels.js';
 import { createMarks } from './marks.js';
@@ -363,7 +363,7 @@ export function createEngine({ canvas, store, labelContainer, markerContainer, l
       if (!entry) continue;
       const done = (fn) => {
         loading.add(id);
-        loadJson(entry.path).then((data) => {
+        loadLayer(entry.path).then((data) => {
           fn(data);
           // A link can name an item before its layer has arrived. Fill it in now, and
           // give up on an id this layer turns out not to have.
@@ -397,7 +397,7 @@ export function createEngine({ canvas, store, labelContainer, markerContainer, l
         // census's districts -- takes two fetches: the items, and the raster they are
         // drawn from. A state choropleth is one, and colours the state ids already here.
         loading.add(id);
-        loadJson(entry.path)
+        loadLayer(entry.path)
           .then(async (data) => {
             if (!data.raster) {
               choroFiles.set(id, data);

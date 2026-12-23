@@ -1,5 +1,6 @@
 // @ts-check
 // Fetches manifest.json and the raster packs of one tier. Nothing here knows three.js.
+import { joinItems } from './items.js';
 import { loadPack } from './pack.js';
 
 // Under the site's base path, so the same build works at a domain's root and under a
@@ -14,6 +15,15 @@ export async function loadJson(path) {
 
 export async function loadManifest() {
   return loadJson('manifest.json');
+}
+
+/**
+ * One layer's file. The census maps are one list of districts with a number each, so a
+ * file of theirs holds its numbers alone and names the list the rest comes from.
+ */
+export async function loadLayer(path) {
+  const data = await loadJson(path);
+  return data.items_from ? joinItems(data, await loadJson(data.items_from)) : data;
 }
 
 function versioned(manifest, rel) {
