@@ -51,17 +51,17 @@ export async function loadStateIndex(manifest) {
 }
 
 /**
- * One unit's hi-res rasters (PLAN.md D3). Four packs covering the unit's padded bbox
- * at about 0.35 km per pixel, against roughly 1.7 km for the country tier.
+ * One unit's hi-res rasters (PLAN.md D3): its heights at about 0.55 km per pixel and its
+ * outline's edge field at 0.35, against roughly 1.7 km for the country tier, over its
+ * padded bbox.
  * @param {any} manifest
  * @param {any} entry  the unit's row from the state index
  * @param {AbortSignal} [signal]
  */
 export async function loadStatePackage(manifest, entry, signal) {
-  const [heights, coast, ids, edge] = await Promise.all(
-    [entry.heights, entry.coast, entry.ids, entry.edge]
-      .map((rel) => loadPack(versioned(manifest, rel), signal)));
-  return { heights, coast, ids, edge, rect: entry.rect };
+  const [heights, edge] = await Promise.all(
+    [entry.heights, entry.edge].map((rel) => loadPack(versioned(manifest, rel), signal)));
+  return { heights, edge, rect: entry.rect };
 }
 
 /** Bounding box of every unit together, in scene km: [x0, z0, x1, z1]. */

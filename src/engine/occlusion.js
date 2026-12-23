@@ -10,7 +10,7 @@ import {
   WebGLRenderTarget,
 } from 'three';
 import frag from './shaders/occlusion.frag.glsl?raw';
-import { byteTexture } from './textures.js';
+import { byteTexture, zeroTexture } from './textures.js';
 
 const MAX_STEPS = 8;
 const vert = 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -64,18 +64,19 @@ export function createOcclusion(renderer) {
      * The terrain's shade texture for one raster: r the ambient occlusion of `heights`
      * (heightTexture's R16F metres), g the coast pack's shadow, at the coast pack's size
      * and with the occlusion's parameters from its header (pipeline/02_dem.py ao_params).
+     * One with no `data` is a size and a header alone, and casts no shadow on the sea.
      * Its dispose() frees the pass's target and the coast upload with it.
      * @param {import('three').Texture} heights
-     * @param {import('./pack.js').Pack} coast
+     * @param {{ header: any, width: number, height: number, data?: Uint8Array }} coast
      */
     shadeTexture(heights, coast) {
       const ao = coast.header.ao;
-      if (!ao || ao.steps.length > MAX_STEPS) throw new Error(`coast pack ${coast.header.kind}: no usable ao parameters`);
+      if (!ao || ao.steps.length > MAX_STEPS) throw new Error(`${coast.header.kind}: no usable ao parameters`);
       const target = new WebGLRenderTarget(coast.width, coast.height, {
         format: RGFormat, type: UnsignedByteType, magFilter: LinearFilter, minFilter: LinearFilter,
         generateMipmaps: false, depthBuffer: false,
       });
-      const job = { heights, coast, coastTexture: byteTexture(coast), target };
+      const job = { heights, coast, coastTexture: coast.data ? byteTexture(/** @type {any} */ (coast)) : zeroTexture(), target };
       draw(job);
       live.add(job);
       const texture = target.texture;

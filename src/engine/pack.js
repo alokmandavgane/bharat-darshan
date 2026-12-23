@@ -5,8 +5,9 @@
 // arrays give us for free on assignment.
 
 /**
- * @typedef {{ header: any, data: Uint8Array | Int16Array, width: number, height: number, channels: number, half?: Uint16Array }} Pack
+ * @typedef {{ header: any, data: Uint8Array | Int16Array, width: number, height: number, channels: number, half?: Uint16Array, mask?: Uint8Array }} Pack
  *   half: a heights pack's texels, decoded to metres as half-float bits (halfHeights)
+ *   mask: a state edge pack's id raster (unitMask)
  */
 
 /** @returns {Promise<Pack>} */
@@ -32,8 +33,8 @@ async function fetchBytes(url, signal) {
 }
 
 /**
- * The fetched bytes of a pack to its samples, and to the texels of a heights texture: all
- * the work that is a loop over every texel. It runs in pack-worker.js, off the main
+ * The fetched bytes of a pack to its samples, and to the texels made from them, a heights
+ * texture's or a state's mask: all the work that is a loop over every texel. It runs in pack-worker.js, off the main
  * thread, where a country tier is a fifth of a second of a good phone's time.
  * @param {Uint8Array} bytes @returns {Promise<Pack>}
  */
@@ -41,6 +42,7 @@ export async function unpack(bytes) {
   // Some hosts serve .gz with Content-Encoding and hand us the raw bytes already.
   const pack = decodePack(bytes[0] === 0x1f && bytes[1] === 0x8b ? await gunzip(bytes) : bytes);
   if (pack.data instanceof Int16Array) pack.half = halfHeights(pack);
+  if (pack.header.kind === 'state-edge') pack.mask = unitMask(pack);
   return pack;
 }
 
@@ -173,6 +175,17 @@ export function halfHeights(pack) {
   return half;
 }
 const halfOf = new WeakMap();
+
+/**
+ * A state package's id raster, from its edge field: the unit's id wherever the signed
+ * distance says inside (pipeline/06_states.py, unit_edge), and 0 elsewhere.
+ * @param {Pack} pack
+ */
+export function unitMask({ header, data }) {
+  const { unit, zero } = header, mask = new Uint8Array(data.length);
+  for (let i = 0; i < mask.length; i++) if (data[i] >= zero) mask[i] = unit;
+  return mask;
+}
 
 function undoPredictor(d, w, h, c, predictor) {
   const stride = w * c;

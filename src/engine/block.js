@@ -64,6 +64,9 @@ export function createCountryWalls(loops, terrainUniforms) {
 }
 
 /** Lift and slab thickness in km for a unit, from its size. */
+/** What a state's occlusion is drawn at: no coast pack, since a block draws no sea around it. */
+const shadeOf = ({ kind, ao, shade: { width, height, km_per_px } }) => ({ header: { kind, ao, km_per_px }, width, height });
+
 export function blockDimensions(unit) {
   const [x0, z0, x1, z1] = unit.bbox;
   const size = Math.max(x1 - x0, z1 - z0);
@@ -121,8 +124,8 @@ export function createBlock({ unit, material, sizeKm, idsTexture, idsTexel, occl
     const height = heightTexture(pkg.heights);
     const next = {
       uHeight: height,
-      uShade: occlusion.shadeTexture(height, pkg.coast),
-      uIds: byteTexture(pkg.ids, { nearest: true }),
+      uShade: occlusion.shadeTexture(height, shadeOf(pkg.heights.header)),
+      uIds: byteTexture({ ...pkg.edge, data: pkg.edge.mask }, { nearest: true }),
       uStateEdge: byteTexture(pkg.edge),
     };
     const u = material.uniforms;

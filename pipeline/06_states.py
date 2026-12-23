@@ -8,23 +8,26 @@ that unit, so entering a state can swap the block's textures for its own.
 
 Per unit, over its bounding box padded by PAD_KM, at KM_PER_PX unless noted:
   states/<slug>-heights.bin.gz   int16 steps along the rendered curve (02_dem.HEIGHT_CURVE), at
-                                 the mosaic's own pixel size (see below)
-  states/<slug>-coast.bin.gz     uint8 at half resolution: coastal shadow, and the engine's
-                                 ambient occlusion parameters (02_dem.ao_params)
-  states/<slug>-ids.bin.gz       uint8 state id (the mask the block discards against)
+                                 the mosaic's own pixel size (see below); its header carries
+                                 the engine's ambient occlusion parameters (02_dem.ao_params)
+                                 and the size to compute it at, half KM_PER_PX's
   states/<slug>-edge.bin.gz      uint8 signed distance to the unit's own outline, 128 on it
+
+Two rasters a package used to carry are not shipped. The mask the block discards against is
+the edge field's own positive side, so the engine takes it from there (src/engine/pack.js,
+unitMask). And the coastal shadow falls on the sea outside a unit, which its block never draws.
 
 The heights are stored no finer than the mosaic they come from: a zoom 8 pixel is about
 0.6 km at the equator times cos(latitude), 0.51-0.60 km across India, and cropping it at
 0.35 km stored two and a half times the pixels for nothing but interpolation, which the
 GPU's LINEAR filtering does anyway. Each unit takes the mosaic's pixel at its own northern
 edge, where the pixels are smallest, so no unit loses anything, and the heights shrink by
-more than half. The mask, the edge field and the coast map are still drawn on the 0.35 km
-grid, and the state index keeps KM_PER_PX, which is what sets the closest zoom. The ambient
+more than half. The edge field is still drawn on the 0.35 km grid, and the state index
+keeps KM_PER_PX, which is what sets the closest zoom. The ambient
 occlusion is not shipped: the engine computes it from the heights (src/engine/occlusion.js).
 
-The mask is the unit's smoothed outline from step 1 filled at this resolution, not the
-country ID raster resampled: that raster is 1.7 km per pixel, and stamping its staircase
+The edge is measured to the unit's smoothed outline from step 1, not to the country ID
+raster resampled: that raster is 1.7 km per pixel, and stamping its staircase
 into a 0.35 km one is what made the lifted block's edge look sawn rather than moulded.
 The block's walls follow the same loops, so its top and its sides now share one curve.
 
@@ -172,35 +175,25 @@ def main():
         rings = unit_rings(loops, rect, w, h)
         inside = unit_mask(rings, w, h)
 
-        ids = np.where(inside, u['id'], 0).astype(np.uint8)
-
         # The heights at the mosaic's own pixel size; the engine computes the ambient
-        # occlusion from these, at the coast map's size.
+        # occlusion from these, at half the edge field's resolution, as 02_dem.py's tiers do.
         src_km = max(args.km_per_px, source_km_per_px(args.zoom, rect))
         hs_m, hs_w, hs_h = crop(mosaic, xr, args.zoom, rect, src_km)
         hs16 = pack.encode_curve(bleed(hs_m, loops, rect, hs_w, hs_h, src_km), dem.HEIGHT_CURVE)
 
-        # The coast map mirrors 02_dem.py: half resolution, distance to the unit's land.
-        land2 = dem.box_down(inside.astype(np.float32), 2) >= 0.5
-        r = int(np.ceil(dem.COAST_RANGE_KM / (args.km_per_px * 2)))
-        d = dem.bounded_distance(land2, r)
-        coast = np.clip(np.round(np.where(land2, 0.0, 1.0 - np.clip(d / r, 0.0, 1.0)) * 255), 0, 255).astype(np.uint8)
         edge = unit_edge(rings, inside, w, h)
 
         files, size = {}, 0
         for name, arr, dtype, pred in (
             ('heights', hs16, 'int16', 'plane'),
-            ('coast', coast, 'uint8', 'plane'),
-            ('ids', ids, 'uint8', 'left'),
             ('edge', edge, 'uint8', 'plane'),
         ):
             rel = f'states/{u["slug"]}-{name}.bin.gz'
-            km = {'heights': src_km, 'coast': args.km_per_px * 2}.get(name, args.km_per_px)
+            km = src_km if name == 'heights' else args.km_per_px
             meta = {'km_per_px': round(km, 4), 'unit': u['id']}
             if name == 'heights':
-                meta |= {'units': 'm', 'curve': dem.HEIGHT_CURVE}
-            if name == 'coast':
-                meta |= {'coast_range_km': dem.COAST_RANGE_KM, 'ao': dem.ao_params()}
+                meta |= {'units': 'm', 'curve': dem.HEIGHT_CURVE, 'ao': dem.ao_params(),
+                         'shade': {'width': w // 2, 'height': h // 2, 'km_per_px': round(args.km_per_px * 2, 4)}}
             if name == 'edge':
                 meta |= {'range_px': EDGE_RANGE_PX, 'zero': 128}
             size += pack.write(os.path.join(out_root, rel), arr, dtype, predictor=pred, split=name == 'heights',

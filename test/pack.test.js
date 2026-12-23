@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DataUtils } from 'three';
-import { decodePack, halfHeights, metresTable, toHalf, unpack } from '../src/engine/pack.js';
+import { decodePack, halfHeights, metresTable, toHalf, unitMask, unpack } from '../src/engine/pack.js';
 
 /** pack.py's write, without the gzip: residuals with wrapping arithmetic, then the bytes. */
 function encode(samples, width, height, channels, dtype, predictor, planar, split = false) {
@@ -93,4 +93,9 @@ test('height texels are the half floats three.js would make', async () => {
   const pack = await unpack(encode(samples, 7, 5, 1, 'int16', 'plane', false, true));
   assert.deepEqual(pack.half, halfHeights(pack));
   assert.equal(pack.half[0], DataUtils.toHalfFloat(-450));
+});
+
+test("a state's mask is its edge field's inside", () => {
+  const mask = unitMask(/** @type {any} */ ({ header: { unit: 27, zero: 128 }, data: Uint8Array.of(0, 127, 128, 255) }));
+  assert.deepEqual(Array.from(mask), [0, 0, 27, 27]);
 });

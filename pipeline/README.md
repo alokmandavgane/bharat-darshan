@@ -17,8 +17,10 @@ are git-ignored. The generated files are committed while they are only a few MB
 | Step | Makes | Source |
 |------|-------|--------|
 | `01_boundaries.py` | `regions/states-ids-{H}.bin.gz`, `regions/states.json` | DataMeet community maps: `States/Admin2.shp` (36 units, official boundary) and `Country/india-soi.geojson` (Survey of India outline), CC BY 4.0 |
-| `02_dem.py` | `terrain/heights-{H}.bin.gz`, `terrain/shade-{H}.bin.gz`, `regions/states-borders-{H}.bin.gz` | AWS Terrain Tiles (Terrarium), zoom 7 by default |
-| `04_layers.py` | `layers/<id>.json` | `content/layers/<id>/`; a `lines` layer also fetches the source named in its `layer.json` (rivers: Natural Earth 10m physical vectors, public domain) |
+| `02_dem.py` | `terrain/heights-{H}.bin.gz`, `terrain/coast-{H}.bin.gz`, `regions/states-borders-{H}.bin.gz` | AWS Terrain Tiles (Terrarium), zoom 7 by default |
+| `03_world.py` | `terrain/world-heights.bin.gz`, `terrain/world-coast.bin.gz` | the same tiles, zoom 4: the land around India |
+| `04_layers.py` | `layers/<id>.json`, `regions/districts-2011.json` | `content/layers/<id>/`; a `lines` layer also fetches the source named in its `layer.json` (rivers: Natural Earth 10m physical vectors, public domain) |
+| `06_states.py` | `states/<slug>-heights.bin.gz`, `states/<slug>-edge.bin.gz`, `states/index.json` | the same tiles, zoom 8, and the outlines from step 1 |
 | `07_plates.py` | `plates.json` | `content/plates/<id>.json`, checked against the layers that exist |
 | `08_graticule.py` | `graticule.json` | the projection itself: parallels and meridians every 5°, pre-projected and clipped to the board |
 | `05_manifest.py` | `manifest.json`, `sources.json` | hashes of the above; the cited slice of `content/sources.json` |
