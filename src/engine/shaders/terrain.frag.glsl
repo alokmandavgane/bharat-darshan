@@ -36,6 +36,7 @@ uniform float uRegion;         // draw only this state id (the lifted block), or
 uniform float uHole;           // state id drawn as a flat dark socket, or -1
 uniform float uDim;            // 0..1: quieten every other state (state view)
 uniform float uOnlyIndia;      // 1: draw India alone as a cut-out on the page, no sea or neighbours
+uniform float uPrismKm;        // above 0 while a `prisms` layer raises the states (terrain.vert.glsl)
 uniform float uPool;           // 1 on the backdrop: end as a round pool, not at the rect
 uniform sampler2D uChoroLut;   // r: band index, g: 255 where a region has a value (NEAREST; 256 or more wide)
 uniform sampler2D uChoroIds;   // a fill's own id raster, when it has one: an `areas` layer, the census districts (NEAREST)
@@ -52,6 +53,9 @@ uniform float uBandTops[7];    // upper edge of each band, m
 
 in vec2 vUv;
 in vec3 vPos;
+#ifdef COLUMNS
+flat in float vRegion;         // the state this column is (columns.js)
+#endif
 out vec4 outColor;
 
 // Country uv -> uv inside whatever rasters are bound. Identity unless a state package is.
@@ -187,6 +191,40 @@ vec4 areaFill(vec2 uv) {
   return fill;
 }
 
+#ifdef COLUMNS
+/**
+ * Signed distance to one state's outline, km, up inside. The border fields say how far the
+ * nearest outline is and not which side of it this is; the ID raster says which side, a
+ * texel at a time. Signed at the four texels round the point and then blended, the zero
+ * falls on the smoothed curve itself (0.06 km off it in the fine tier, 0.4 in the coarse),
+ * where the raster alone would be a staircase beside the walls.
+ *
+ * With no outline near, the four are on one side and the most of them say which: the raster
+ * has a few single texels of one state inside another, too small to be given an outline,
+ * and each would be a chip of the one floating over a hole in the other.
+ */
+float columnEdgeKm(vec2 uv) {
+  ivec2 size = textureSize(uBorders, 0);
+  vec2 g = uv * vec2(size) - 0.5;
+  ivec2 i0 = ivec2(floor(g));
+  vec2 f = g - vec2(i0);
+  float d[4];
+  float near = 1e6, side = 0.0;
+  for (int k = 0; k < 4; k++) {
+    ivec2 t = clamp(i0 + ivec2(k & 1, k >> 1), ivec2(0), size - 1);
+    vec2 b = (1.0 - texelFetch(uBorders, t, 0).rg) * uBorderRangeKm;
+    float coast = abs(texelFetch(uIndiaEdge, t, 0).r * 2.0 - 1.0) * uEdgeRangeKm;
+    float km = min(min(b.r, b.g), coast);
+    float in_ = abs(texelFetch(uIds, t, 0).r * 255.0 - vRegion) < 0.5 ? 1.0 : -1.0;
+    d[k] = in_ * km;
+    near = min(near, km);
+    side += in_;
+  }
+  if (near > 0.75 * uBorderTexelKm) return side > 0.0 ? near : -near;
+  return mix(mix(d[0], d[1], f.x), mix(d[2], d[3], f.x), f.y);
+}
+#endif
+
 void main() {
   float h = texture(uHeight, luv(vUv)).r;
   float land = smoothstep(-20.0, -5.0, h);          // ocean texels are <= -25 m by construction
@@ -209,6 +247,10 @@ void main() {
   float aaKm = 0.75 * uKmPerPx;
   float plate = step(uRegion, -0.5);
   float mine = 1.0;
+  // The unit's field says nothing past its range, about 2 km. Asked for a wider blend than
+  // that, from further out, it would leave the block's whole rect standing: clear, but in
+  // the way of whatever is drawn behind it.
+  float stateAa = min(aaKm, 0.95 * uStateEdgeRangeKm);
   if (uRegion >= 0.0) {
     if (uHasStateEdge > 0.5) {
       if (stateEdgeKm < -stateAa) discard;
@@ -219,6 +261,18 @@ void main() {
   }
   float edgeKm = (texture(uIndiaEdge, vUv).r * 2.0 - 1.0) * uEdgeRangeKm;
   float inIndia = smoothstep(-aaKm, aaKm, edgeKm);
+#ifdef COLUMNS
+  // Trimmed on its own state's outline, and all of it is that state: no sea, no cut-out.
+  // It is solid up to the outline and softens outside it, over the side below or whatever
+  // lies behind: softened inside, it would show the hollow under it, where nothing is
+  // drawn. The fifth of a texel is as far as this edge and the side's ever part.
+  float columnKm = columnEdgeKm(vUv) + 0.2 * uBorderTexelKm;
+  if (columnKm < -1.5 * aaKm) discard;
+  mine = smoothstep(-1.5 * aaKm, 0.0, columnKm);
+  id = vRegion;
+  land = inIndia = 1.0;
+  edgeKm = uEdgeRangeKm;
+#endif
 
   // The model's shadow on the paper. A cut-out with walls standing on a page should cast
   // one, and without it the country reads as printed on the page rather than laid on it.
@@ -247,10 +301,6 @@ void main() {
       acc += w * step(0.5, texture(uIds, luv(p)).r * 255.0);
       wsum += w;
     }
-  // The unit's field says nothing past its range, about 2 km. Asked for a wider blend than
-  // that, from further out, it would leave the block's whole rect standing: clear, but in
-  // the way of whatever is drawn behind it.
-  float stateAa = min(aaKm, 0.95 * uStateEdgeRangeKm);
     shade_ = (acc / wsum) * uShadow.z * (1.0 - inIndia);
   }
   // Outside the cut-out the plate draws nothing -- unless it is drawing the shadow.
@@ -383,6 +433,9 @@ void main() {
   float socket = uHasStateEdge > 0.5
     ? smoothstep(-stateAa, stateAa, stateEdgeKm) * step(0.0, uHole)
     : hole * smoothstep(0.0, 1.2 * uBorderTexelKm, min(dInt, dExt));
+#ifdef COLUMNS
+  socket = 0.0;
+#endif
   float lumd = dot(col, vec3(0.3, 0.59, 0.11));
   col = mix(col, mix(vec3(lumd), col, 0.45) * 0.82, uDim * land * (1.0 - socket));
 
@@ -418,6 +471,13 @@ void main() {
   float edge = min(min(vUv.x, 1.0 - vUv.x) * uSizeKm.x, min(vUv.y, 1.0 - vUv.y) * uSizeKm.y);
   float rim = smoothstep(0.0, 420.0, edge);
   float fade = uOnlyIndia > 0.5 && plate > 0.5 ? inIndia : rim;
+  // A raised state stands on its own sides, so it is solid to the last: faded, its top
+  // would show the inside of them.
+#ifdef COLUMNS
+  fade = 1.0;
+#else
+  if (uRegion >= 0.0 && uPrismKm > 0.0) fade = 1.0;
+#endif
   // The backdrop is solid the whole way in under the plate, and the engine clears the
   // depth buffer between the two, so the plate covers it wherever the plate is opaque.
   // Fading it in under the plate's own fade looks like the same thing and is not: one

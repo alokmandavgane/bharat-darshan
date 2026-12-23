@@ -143,6 +143,14 @@ export function createTerrain({ tierData, grid, sizeKm, occlusion }) {
     m.dispose = () => { siblings.delete(m); dispose(); };
     return m;
   }
+
+  /** The same clay for a `prisms` layer's columns (columns.js): the plate's own uniforms, not copies. */
+  function columnMaterial() {
+    return new ShaderMaterial({
+      glslVersion: GLSL3, vertexShader: vert, fragmentShader: frag, uniforms,
+      defines: { COLUMNS: 1 }, side: DoubleSide, ...BLEND,
+    });
+  }
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;
 
@@ -183,7 +191,7 @@ export function createTerrain({ tierData, grid, sizeKm, occlusion }) {
   }
 
   return {
-    mesh, material, uniforms, setTier, siblingMaterial, grid: { cols, rows: grid },
+    mesh, material, uniforms, setTier, siblingMaterial, columnMaterial, grid: { cols, rows: grid },
     /**
      * Turn the key light with the camera, so it keeps its place over the viewer's left
      * shoulder however far the model is turned (PLAN.md F4). At yaw 0 this is the
@@ -216,7 +224,7 @@ export function createTerrain({ tierData, grid, sizeKm, occlusion }) {
     },
     /**
      * A `prisms` layer, or null: the lookup of per-region heights and how far the top of
-     * its range stands up, in km. Colour and height are separate channels, so a prisms
+     * its range stands up, in km. The columns and the block rise by it; the plate does not. Colour and height are separate channels, so a prisms
      * layer and a fill can be on together.
      */
     setPrisms(look, km) {

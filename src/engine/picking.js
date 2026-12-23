@@ -100,8 +100,11 @@ export function pickTerrain(cam, viewport, sx, sy, field, liftKm, raised = null,
         const m = (lo + hi) / 2;
         if (below(at(m))) lo = m; else hi = m;
       }
-      const p = at(hi);
-      return { x: p[0], y: p[1], z: p[2], id: field.idAt(p[0], p[2]) };
+      // The point is a hair above the surface and the id is a hair inside it. They differ
+      // only on an upright side, a column's or the block's, which belongs to what it is the
+      // side of and not to the ground in front of it.
+      const p = at(hi), inside = at(lo);
+      return { x: p[0], y: p[1], z: p[2], id: field.idAt(inside[0], inside[2]) };
     }
     sAbove = s;
   }

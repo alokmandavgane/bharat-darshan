@@ -3,6 +3,7 @@
 // canvas, and talks to the UI only through the store (PLAN.md section 4).
 import { Color, OrthographicCamera, Scene, WebGLRenderer } from 'three';
 import { blockDimensions, createBlock, createCountryWalls } from './block.js';
+import { createColumns } from './columns.js';
 import { FILL_TYPES, fillLookup, prismLookup } from './choropleth.js';
 import { createLines } from './lines.js';
 import { createGraticule } from './graticule.js';
@@ -262,6 +263,8 @@ export function createEngine({ canvas, store, labelContainer, markerContainer, l
   let prismLook = null;
   let prismKm = 0;           // how far the top of the prisms layer's range stands up
   let prismValues = null;    // { values, domain }: the same lift on the CPU, for picking
+  let columns = null;        // the raised states' own tops and sides, once such a layer is on
+  let columnsLoad = null;
   let cancelChoro = null;
   let cancelBase = null;
 
@@ -326,6 +329,17 @@ export function createEngine({ canvas, store, labelContainer, markerContainer, l
     else fadeChoro(0, 250, put);
   }
 
+  /** The outlines the columns stand on, 90 KB in all, so fetched only for a page that raises states. */
+  function loadColumns() {
+    columnsLoad ||= Promise.all(store.get('regions').units.map((u) => loadJson(`regions/outlines/${u.slug}.json`)
+      .catch((err) => { console.warn('outline skipped:', err); return { id: u.id, loops: [] }; })))
+      .then((outlines) => {
+        columns = createColumns({ terrain, ids: tierIds.ids, outlines });
+        scene.add(columns.group);
+      });
+    return columnsLoad;
+  }
+
   /**
    * The `prisms` layer on show, if any. Height is its own channel -- a fill colours the
    * clay, a prism raises it -- so this is independent of which fill is on.
@@ -335,11 +349,14 @@ export function createEngine({ canvas, store, labelContainer, markerContainer, l
     const active = store.get('layers')?.active || [];
     const id = active.find((x) => manifest?.layers?.find((l) => l.id === x)?.type === 'prisms') || null;
     const file = id ? prismFiles.get(id) : null;
+    // Nothing goes up until there are columns to go up: the plate does not.
+    if (file && !columns) { loadColumns().then(showPrisms); return; }
     prismLook?.dispose();
     prismLook = file ? prismLookup(file) : null;
     prismKm = file?.height?.km || 0;
     terrain.setPrisms(prismLook, prismKm);
     prismValues = file ? { values: file.values, domain: file.height?.domain || [0, 1] } : null;
+    columns?.show(file ? prismLift : null);
     invalidate();
   }
 
@@ -441,6 +458,17 @@ export function createEngine({ canvas, store, labelContainer, markerContainer, l
     invalidate();
   }
   store.subscribe('layers', loadActiveLayers);
+
+  /** A layer's caveat, for its legend: it is in the layer's file, not in the catalogue. */
+  function publishNote(data) {
+    store.set('notes', { [data.id]: data.note || null });
+  }
+  /** The legend of a layer that is switched off can be unfolded too, before its file was ever needed. */
+  store.subscribe('legend', (id) => {
+    const entry = id && !loading.has(id) && !(id in store.get('notes')) && manifest?.layers?.find((l) => l.id === id);
+    if (entry) loadJson(entry.path).then(publishNote).catch((err) => console.warn(`note of ${id} skipped:`, err));
+  });
+
   store.subscribe('drafts', publishIndex);
   store.subscribe('level', publishIndex);
   store.subscribe('month', publishIndex);
@@ -458,17 +486,6 @@ export function createEngine({ canvas, store, labelContainer, markerContainer, l
     const slug = lv?.name === 'state' ? store.get('regions')?.byId?.[lv.id]?.slug : null;
     for (const id of store.get('layers')?.active || []) {
       if (!lines?.has(id)) continue;
-
-  /** A layer's caveat, for its legend: it is in the layer's file, not in the catalogue. */
-  function publishNote(data) {
-    store.set('notes', { [data.id]: data.note || null });
-  }
-  /** The legend of a layer that is switched off can be unfolded too, before its file was ever needed. */
-  store.subscribe('legend', (id) => {
-    const entry = id && !loading.has(id) && !(id in store.get('notes')) && manifest?.layers?.find((l) => l.id === id);
-    if (entry) loadJson(entry.path).then(publishNote).catch((err) => console.warn(`note of ${id} skipped:`, err));
-  });
-
       const path = slug && lines.detailPath(id, slug);
       if (!path) { lines.setDetail(id, null); continue; }
       const key = `${id}:${slug}`;
@@ -811,6 +828,7 @@ export function createEngine({ canvas, store, labelContainer, markerContainer, l
     lines?.setBlock(block.material.uniforms, unit.id, block.grid);
     raised = { id: unit.id, km: 0 };
     terrain.uniforms.uHole.value = unit.id;
+    columns?.refresh();
     localKmPerPx = 0;
     refreshZoomFloor();
     cancelLevel?.();
@@ -887,7 +905,15 @@ export function createEngine({ canvas, store, labelContainer, markerContainer, l
     terrain.uniforms.uHasStateEdge.value = 0;
     if (b) {
       finishDrop();
-      const done = () => { scene.remove(b.group); b.dispose(); if (!handover) terrain.uniforms.uHole.value = -1; invalidate(); };
+      columns?.setGone(b.unit.id);        // its column waits for the block to come down on it
+      const done = () => {
+        scene.remove(b.group);
+        b.dispose();
+        // Its own socket: another state may have been opened while this one was sinking.
+        if (!handover && terrain.uniforms.uHole.value === b.unit.id) terrain.uniforms.uHole.value = -1;
+        columns?.setGone(-1);
+        invalidate();
+      };
       const from = { lift: b.material.uniforms.uLift.value, dim: terrain.uniforms.uDim.value };
       const to = handover ? { lift: 0, dim: from.dim } : { lift: 0, dim: 0 };
       const cancel = tween(from, to, animate ? 350 : 0, ({ lift, dim }) => {
@@ -904,6 +930,7 @@ export function createEngine({ canvas, store, labelContainer, markerContainer, l
     } else if (!handover) {
       terrain.uniforms.uDim.value = 0;
       terrain.uniforms.uHole.value = -1;
+      columns?.refresh();
       terrain.uniforms.uBlockLift.value = 0;
     }
     if (handover) return;
@@ -1078,7 +1105,7 @@ export function createEngine({ canvas, store, labelContainer, markerContainer, l
     if (!g) return;
     const cam = store.get('camera');
     if (!field) { store.set('pivot', { ...groundAnchor(cam, g.x, g.y, viewport), onModel: false }); return; }
-    const hit = pickTerrain(cam, viewport, g.x, g.y, field, liftKm, raised);
+    const hit = pick(g.x, g.y);
     store.set('pivot', { point: [hit.x, hit.y, hit.z], sx: g.x, sy: g.y, onModel: !!hit.id });
   });
 
@@ -1335,6 +1362,6 @@ export function createEngine({ canvas, store, labelContainer, markerContainer, l
     get block() { return block; },
     // The ambient occlusion exists only on the GPU (occlusion.js); reading it back needs this.
     get renderer() { return renderer; },
-    dispose() { choroLook?.dispose(); world?.dispose(); lines?.dispose(); marks?.dispose(); terrain?.dispose(); block?.dispose(); occlusion.dispose(); renderer.dispose(); },
+    dispose() { choroLook?.dispose(); columns?.dispose(); world?.dispose(); lines?.dispose(); marks?.dispose(); terrain?.dispose(); block?.dispose(); occlusion.dispose(); renderer.dispose(); },
   };
 }

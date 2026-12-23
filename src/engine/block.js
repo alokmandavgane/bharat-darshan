@@ -48,7 +48,8 @@ export function wallMaterial(terrainUniforms, depthKm, liftUniform) {
     uniforms: {
       uHeight: terrainUniforms.uHeight, uSizeKm: terrainUniforms.uSizeKm, uExag: terrainUniforms.uExag,
       uGamma: terrainUniforms.uGamma, uHRef: terrainUniforms.uHRef, uLift: liftUniform || { value: 0 },
-      uLocalRect: terrainUniforms.uLocalRect,
+      uLocalRect: terrainUniforms.uLocalRect, uRegion: terrainUniforms.uRegion,
+      uPrismLut: terrainUniforms.uPrismLut, uPrismKm: terrainUniforms.uPrismKm,
       // Shared, not copied, so the walls turn with the light the terrain is lit by (F4).
       uLightDir: terrainUniforms.uLightDir,
       uDepth: { value: depthKm }, uWall: { value: new Color(WALL_COLOUR) },
@@ -63,10 +64,10 @@ export function createCountryWalls(loops, terrainUniforms) {
   return mesh;
 }
 
-/** Lift and slab thickness in km for a unit, from its size. */
 /** What a state's occlusion is drawn at: no coast pack, since a block draws no sea around it. */
 const shadeOf = ({ kind, ao, shade: { width, height, km_per_px } }) => ({ header: { kind, ao, km_per_px }, width, height });
 
+/** Lift and slab thickness in km for a unit, from its size. */
 export function blockDimensions(unit) {
   const [x0, z0, x1, z1] = unit.bbox;
   const size = Math.max(x1 - x0, z1 - z0);
@@ -98,6 +99,7 @@ export function createBlock({ unit, material, sizeKm, idsTexture, idsTexel, occl
   if (idsTexture) material.uniforms.uIds.value = idsTexture;
   const top = new Mesh(geometry, material);
   top.frustumCulled = false;
+  top.renderOrder = 0.5;       // after the plate and any columns, which its soft edge is blended over
 
   const wallMat = wallMaterial(material.uniforms, blockDimensions(unit).depth, material.uniforms.uLift);
   const group = new Group();
