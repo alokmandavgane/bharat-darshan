@@ -24,7 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT = os.path.join(ROOT, 'tools', 'fonts', 'YatraOne-Regular.ttf')
 OUT = os.path.join(ROOT, 'public', 'share')
 
-URL = os.environ.get('SITE_URL', 'https://darshan.alokm.com')
+URL = os.environ.get('SITE_URL', 'https://apps.alokm.com/darshan/')
 TITLE_HI = 'भारत दर्शन'
 TITLE_EN = 'BHARAT DARSHAN'
 

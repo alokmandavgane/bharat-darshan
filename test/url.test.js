@@ -1,6 +1,6 @@
 // @ts-check
-// The routes under a base path: the same build serves darshan.alokm.com/hi/state/kerala at
-// a domain's root and apps.alokm.com/darshan/hi/state/kerala under a path of one, so the
+// The routes under a base path: the same code serves localhost:5173/hi/state/kerala at a
+// domain's root and apps.alokm.com/darshan/hi/state/kerala under a path of one, so the
 // base must come off when a URL is read and go back on when one is written.
 // Run `npm test`.
 import test from 'node:test';

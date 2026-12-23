@@ -1,7 +1,6 @@
 # Share assets
 
-Served from `<SITE_URL>/share/`: https://darshan.alokm.com/share/ at the root, or
-https://apps.alokm.com/darshan/share/ under a path (docs/DEPLOY.md).
+Served from https://apps.alokm.com/darshan/share/ (docs/DEPLOY.md).
 
 | File | Size | Made by | Use |
 |------|------|---------|-----|
@@ -16,24 +15,17 @@ actually looks, and they carry the Survey of India-compliant outline by construc
 page's card is the page itself, with its title block carrying the page's own words.
 
 ```
-npm run preview                       # then, from the repo root:
+npm run build && npm run preview      # then, from the repo root:
 DRY=1 node tools/share-image.mjs      # what would be rendered, no browser needed
 node tools/share-image.mjs            # everything missing; FORCE=1 redoes what is there
 ONLY=rivers node tools/share-image.mjs
 ```
 
-The QR codes encode `https://darshan.alokm.com` at error-correction level H and were
-checked to decode down to 200 px. Both tools follow the site's address: the cards show
-the address that `SITE_URL` gave the build they were rendered from, and `qr-image.py`
-encodes `SITE_URL`. Once the site has moved, render them again for its new address:
-
-```
-SITE_URL=https://apps.alokm.com/darshan npx vite build --base /darshan/
-npx vite preview --base /darshan/
-BASE=http://localhost:4173/darshan FORCE=1 node tools/share-image.mjs
-SITE_URL=https://apps.alokm.com/darshan/ python3 tools/qr-image.py
-```
- Their title is set in Yatra One, the face the site
+The QR codes encode `https://apps.alokm.com/darshan/` at error-correction level H and were
+checked to decode down to 200 px. Both tools have the live address as their default and
+follow `SITE_URL` when it is set: the cards show the address their build was given, and
+`qr-image.py` encodes it. If the site moves, change the default in `vite.config.js`,
+`index.html` and `tools/qr-image.py`, and render both again. The codes' title is set in Yatra One, the face the site
 self-hosts; `tools/fonts/` holds the TrueType build because Pillow cannot read woff2,
 under the licence already recorded in `public/fonts/YatraOne-OFL.txt`.
 

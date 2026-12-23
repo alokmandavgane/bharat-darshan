@@ -4,9 +4,9 @@ import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { defineConfig } from 'vite';
 
-// Where the site is served, without a trailing slash; a build under a path of a domain
-// gives that path here and to `--base` (apps.alokm.com/darshan, see docs/DEPLOY.md).
-const SITE = (process.env.SITE_URL || 'https://darshan.alokm.com').replace(/\/+$/, '');
+// Where the site is served, without a trailing slash. The files are put under its path by
+// `--base`, which the deploy gives and a local build does without (docs/DEPLOY.md).
+const SITE = (process.env.SITE_URL || 'https://apps.alokm.com/darshan').replace(/\/+$/, '');
 const NAME = { en: 'Bharat Darshan', hi: 'भारत दर्शन' };
 
 /** Per-language head metadata; index.html holds the English values, the plugin swaps them. */
@@ -125,7 +125,7 @@ function shells(langs = ['en', 'hi']) {
     name: 'bd-shells',
     apply: 'build',
     enforce: 'post',
-    // The root shell is the English one (index.html holds its values for darshan.alokm.com),
+    // The root shell is the English one (index.html holds its values for the live address),
     // rewritten the same way so that it follows SITE_URL too, and so does the address on the
     // share card's title block.
     transformIndexHtml(html) {
