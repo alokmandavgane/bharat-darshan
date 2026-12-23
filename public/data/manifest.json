@@ -14842,8 +14842,8 @@
    "sha256": "e61f95324c4a"
   },
   "states/andaman-and-nicobar-islands-heights.bin.gz": {
-   "size": 81772,
-   "sha256": "60e645ea3290"
+   "size": 63655,
+   "sha256": "d7f5bc8f3cf3"
   },
   "states/andaman-and-nicobar-islands-ids.bin.gz": {
    "size": 6360,
@@ -14858,8 +14858,8 @@
    "sha256": "6fdc5e9a47b3"
   },
   "states/andhra-pradesh-heights.bin.gz": {
-   "size": 484510,
-   "sha256": "d9772df7710c"
+   "size": 370595,
+   "sha256": "dffe0c4cddbf"
   },
   "states/andhra-pradesh-ids.bin.gz": {
    "size": 15315,
@@ -14874,8 +14874,8 @@
    "sha256": "f5274dbafe85"
   },
   "states/arunachal-pradesh-heights.bin.gz": {
-   "size": 412193,
-   "sha256": "7ffdbae08bfb"
+   "size": 306856,
+   "sha256": "96bb14f087f3"
   },
   "states/arunachal-pradesh-ids.bin.gz": {
    "size": 7256,
@@ -14890,8 +14890,8 @@
    "sha256": "d5218f45d777"
   },
   "states/assam-heights.bin.gz": {
-   "size": 288262,
-   "sha256": "afc47c1be85a"
+   "size": 219953,
+   "sha256": "bc907467956b"
   },
   "states/assam-ids.bin.gz": {
    "size": 8344,
@@ -14906,8 +14906,8 @@
    "sha256": "48a34a321e99"
   },
   "states/bihar-heights.bin.gz": {
-   "size": 189532,
-   "sha256": "b89c9ae66201"
+   "size": 158436,
+   "sha256": "caeee3db13ee"
   },
   "states/bihar-ids.bin.gz": {
    "size": 6494,
@@ -14922,8 +14922,8 @@
    "sha256": "838b13371b0b"
   },
   "states/chandigarh-heights.bin.gz": {
-   "size": 1627,
-   "sha256": "65190746b8fa"
+   "size": 1306,
+   "sha256": "ca8a612e124f"
   },
   "states/chandigarh-ids.bin.gz": {
    "size": 280,
@@ -14938,8 +14938,8 @@
    "sha256": "3c9ae8a0543f"
   },
   "states/chhattisgarh-heights.bin.gz": {
-   "size": 381025,
-   "sha256": "800059bdc114"
+   "size": 302983,
+   "sha256": "e178a6f57d24"
   },
   "states/chhattisgarh-ids.bin.gz": {
    "size": 9425,
@@ -14954,8 +14954,8 @@
    "sha256": "f8337713e9e9"
   },
   "states/dadra-and-nagar-haveli-and-daman-and-diu-heights.bin.gz": {
-   "size": 10230,
-   "sha256": "10a057eb6be8"
+   "size": 7891,
+   "sha256": "9b5aae63061b"
   },
   "states/dadra-and-nagar-haveli-and-daman-and-diu-ids.bin.gz": {
    "size": 883,
@@ -14970,8 +14970,8 @@
    "sha256": "7879b418dd60"
   },
   "states/delhi-heights.bin.gz": {
-   "size": 5484,
-   "sha256": "3dbcb1dcab28"
+   "size": 4856,
+   "sha256": "e9a2f19cf965"
   },
   "states/delhi-ids.bin.gz": {
    "size": 639,
@@ -14986,8 +14986,8 @@
    "sha256": "f70c805edccd"
   },
   "states/goa-heights.bin.gz": {
-   "size": 21176,
-   "sha256": "1995b693a0f8"
+   "size": 15933,
+   "sha256": "858c8aea6a61"
   },
   "states/goa-ids.bin.gz": {
    "size": 961,
@@ -15002,8 +15002,8 @@
    "sha256": "8aba5a4e818b"
   },
   "states/gujarat-heights.bin.gz": {
-   "size": 426849,
-   "sha256": "b5dfa8d4b543"
+   "size": 350052,
+   "sha256": "328dee51081b"
   },
   "states/gujarat-ids.bin.gz": {
    "size": 11425,
@@ -15018,8 +15018,8 @@
    "sha256": "e112b3aa7289"
   },
   "states/haryana-heights.bin.gz": {
-   "size": 93146,
-   "sha256": "ed927e31275b"
+   "size": 79041,
+   "sha256": "5583522c88b9"
   },
   "states/haryana-ids.bin.gz": {
    "size": 5213,
@@ -15034,16 +15034,16 @@
    "sha256": "b656f843506e"
   },
   "states/himachal-pradesh-heights.bin.gz": {
-   "size": 273093,
-   "sha256": "9087f915fdba"
+   "size": 206652,
+   "sha256": "5b412e1ee667"
   },
   "states/himachal-pradesh-ids.bin.gz": {
    "size": 4048,
    "sha256": "c232b5ed6546"
   },
   "states/index.json": {
-   "size": 11202,
-   "sha256": "c0bd55b815da"
+   "size": 11201,
+   "sha256": "4938553abc3d"
   },
   "states/jammu-and-kashmir-coast.bin.gz": {
    "size": 14829,
@@ -15054,8 +15054,8 @@
    "sha256": "33b6b266553c"
   },
   "states/jammu-and-kashmir-heights.bin.gz": {
-   "size": 273150,
-   "sha256": "7d82d3e7a876"
+   "size": 207983,
+   "sha256": "353ef40b0a2c"
   },
   "states/jammu-and-kashmir-ids.bin.gz": {
    "size": 3772,
@@ -15070,8 +15070,8 @@
    "sha256": "c42d14c06f7b"
   },
   "states/jharkhand-heights.bin.gz": {
-   "size": 254665,
-   "sha256": "2bc9e1454c3f"
+   "size": 204898,
+   "sha256": "79629594474f"
   },
   "states/jharkhand-ids.bin.gz": {
    "size": 6978,
@@ -15086,8 +15086,8 @@
    "sha256": "58a3d46ed56e"
   },
   "states/karnataka-heights.bin.gz": {
-   "size": 446401,
-   "sha256": "43462ccaeed8"
+   "size": 358732,
+   "sha256": "20950a0ca356"
   },
   "states/karnataka-ids.bin.gz": {
    "size": 11581,
@@ -15102,8 +15102,8 @@
    "sha256": "c9a282b0e560"
   },
   "states/kerala-heights.bin.gz": {
-   "size": 162896,
-   "sha256": "5eb1bd6fdc37"
+   "size": 120001,
+   "sha256": "ca751e2aba90"
   },
   "states/kerala-ids.bin.gz": {
    "size": 5067,
@@ -15118,8 +15118,8 @@
    "sha256": "4f0024f6935c"
   },
   "states/ladakh-heights.bin.gz": {
-   "size": 848939,
-   "sha256": "8869773d3fe2"
+   "size": 632084,
+   "sha256": "ac915bf55a8e"
   },
   "states/ladakh-ids.bin.gz": {
    "size": 10375,
@@ -15134,8 +15134,8 @@
    "sha256": "899e3c2572a6"
   },
   "states/lakshadweep-heights.bin.gz": {
-   "size": 33767,
-   "sha256": "c2fc06d56636"
+   "size": 28380,
+   "sha256": "4811abbeb223"
   },
   "states/lakshadweep-ids.bin.gz": {
    "size": 2444,
@@ -15150,8 +15150,8 @@
    "sha256": "1d3025904c22"
   },
   "states/madhya-pradesh-heights.bin.gz": {
-   "size": 745200,
-   "sha256": "c09620625568"
+   "size": 605951,
+   "sha256": "7c49fb016c3d"
   },
   "states/madhya-pradesh-ids.bin.gz": {
    "size": 17968,
@@ -15166,8 +15166,8 @@
    "sha256": "d051aa0c6976"
   },
   "states/maharashtra-heights.bin.gz": {
-   "size": 732204,
-   "sha256": "d613c3b21c2d"
+   "size": 579309,
+   "sha256": "96c2fd720a93"
   },
   "states/maharashtra-ids.bin.gz": {
    "size": 15946,
@@ -15182,8 +15182,8 @@
    "sha256": "11c9b94e541f"
   },
   "states/manipur-heights.bin.gz": {
-   "size": 103108,
-   "sha256": "ccd309e1dfaf"
+   "size": 78229,
+   "sha256": "e1207ce4f8b1"
   },
   "states/manipur-ids.bin.gz": {
    "size": 2001,
@@ -15198,8 +15198,8 @@
    "sha256": "35c1dfcb928b"
   },
   "states/meghalaya-heights.bin.gz": {
-   "size": 101115,
-   "sha256": "2dbaaafed04c"
+   "size": 78985,
+   "sha256": "359aca62a48c"
   },
   "states/meghalaya-ids.bin.gz": {
    "size": 2412,
@@ -15214,8 +15214,8 @@
    "sha256": "df4cd25a5e78"
   },
   "states/mizoram-heights.bin.gz": {
-   "size": 104763,
-   "sha256": "6ef5908642a3"
+   "size": 79326,
+   "sha256": "8d77678715ef"
   },
   "states/mizoram-ids.bin.gz": {
    "size": 2453,
@@ -15230,8 +15230,8 @@
    "sha256": "8cec4210bbae"
   },
   "states/nagaland-heights.bin.gz": {
-   "size": 90445,
-   "sha256": "6f5191339bb4"
+   "size": 68279,
+   "sha256": "9f32e84f70d0"
   },
   "states/nagaland-ids.bin.gz": {
    "size": 2364,
@@ -15246,8 +15246,8 @@
    "sha256": "92f9614e0f8d"
   },
   "states/odisha-heights.bin.gz": {
-   "size": 480044,
-   "sha256": "0e634e12df7d"
+   "size": 369573,
+   "sha256": "553971f9e7fa"
   },
   "states/odisha-ids.bin.gz": {
    "size": 9697,
@@ -15262,8 +15262,8 @@
    "sha256": "f06ad048bd68"
   },
   "states/puducherry-heights.bin.gz": {
-   "size": 16419,
-   "sha256": "18da1bbf3d96"
+   "size": 13646,
+   "sha256": "cb7af6344afc"
   },
   "states/puducherry-ids.bin.gz": {
    "size": 5047,
@@ -15278,8 +15278,8 @@
    "sha256": "41e2a9c2d676"
   },
   "states/punjab-heights.bin.gz": {
-   "size": 92172,
-   "sha256": "a32f5517b15f"
+   "size": 78071,
+   "sha256": "6d80aec042d2"
   },
   "states/punjab-ids.bin.gz": {
    "size": 4016,
@@ -15294,8 +15294,8 @@
    "sha256": "0a9e2a306627"
   },
   "states/rajasthan-heights.bin.gz": {
-   "size": 743589,
-   "sha256": "1c569a67d736"
+   "size": 608055,
+   "sha256": "d84600573fcd"
   },
   "states/rajasthan-ids.bin.gz": {
    "size": 16898,
@@ -15310,8 +15310,8 @@
    "sha256": "5a8d9f82bc7f"
   },
   "states/sikkim-heights.bin.gz": {
-   "size": 42173,
-   "sha256": "136a8f49b6c9"
+   "size": 32314,
+   "sha256": "f7d7d1cb024b"
   },
   "states/sikkim-ids.bin.gz": {
    "size": 1208,
@@ -15326,8 +15326,8 @@
    "sha256": "0123b208c4d5"
   },
   "states/tamil-nadu-heights.bin.gz": {
-   "size": 323616,
-   "sha256": "b46bcdaeadca"
+   "size": 255308,
+   "sha256": "e8e8384d5dcc"
   },
   "states/tamil-nadu-ids.bin.gz": {
    "size": 9079,
@@ -15342,8 +15342,8 @@
    "sha256": "f9641202a929"
   },
   "states/telangana-heights.bin.gz": {
-   "size": 264125,
-   "sha256": "988167975d10"
+   "size": 214542,
+   "sha256": "153894a08213"
   },
   "states/telangana-ids.bin.gz": {
    "size": 6838,
@@ -15358,8 +15358,8 @@
    "sha256": "eb60fc632ff0"
   },
   "states/tripura-heights.bin.gz": {
-   "size": 45235,
-   "sha256": "4f5d6801afe4"
+   "size": 36670,
+   "sha256": "e146c80dfafd"
   },
   "states/tripura-ids.bin.gz": {
    "size": 1843,
@@ -15374,8 +15374,8 @@
    "sha256": "b4c634b9b84b"
   },
   "states/uttar-pradesh-heights.bin.gz": {
-   "size": 438602,
-   "sha256": "427d5b89a594"
+   "size": 369646,
+   "sha256": "57baf7ef07a1"
   },
   "states/uttar-pradesh-ids.bin.gz": {
    "size": 15279,
@@ -15390,8 +15390,8 @@
    "sha256": "2ba0106ba5ff"
   },
   "states/uttarakhand-heights.bin.gz": {
-   "size": 247101,
-   "sha256": "79ed5f6114a7"
+   "size": 188087,
+   "sha256": "57d2e679dedf"
   },
   "states/uttarakhand-ids.bin.gz": {
    "size": 3882,
@@ -15406,8 +15406,8 @@
    "sha256": "864cc5af28b3"
   },
   "states/west-bengal-heights.bin.gz": {
-   "size": 245955,
-   "sha256": "690fc9f457b2"
+   "size": 203870,
+   "sha256": "d0f44a9f1b16"
   },
   "states/west-bengal-ids.bin.gz": {
    "size": 10169,
@@ -15422,20 +15422,20 @@
    "sha256": "5899704d9f3a"
   },
   "terrain/heights-1024.bin.gz": {
-   "size": 745293,
-   "sha256": "2de4769bf5cb"
+   "size": 587257,
+   "sha256": "b91457a2efe4"
   },
   "terrain/heights-2048.bin.gz": {
-   "size": 2941090,
-   "sha256": "3525f8bbef1c"
+   "size": 2293738,
+   "sha256": "00ac967b7a68"
   },
   "terrain/world-coast.bin.gz": {
    "size": 320,
    "sha256": "ccad17063675"
   },
   "terrain/world-heights.bin.gz": {
-   "size": 402394,
-   "sha256": "04a94a5f4880"
+   "size": 356287,
+   "sha256": "0ae6a3f4efc5"
   }
  }
 }
