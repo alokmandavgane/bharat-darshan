@@ -9,8 +9,16 @@
 // and clears the depth buffer afterwards, so the plate covers it wherever the plate is
 // opaque and it shows only through the rim the plate fades out over.
 import { Mesh, Vector2, Vector4 } from 'three';
-import { gridGeometry } from './terrain.js';
+import { gridGeometry } from './grid.js';
 import { heightTexture, zeroTexture } from './textures.js';
+
+/**
+ * How far in from the plate's rect the backdrop can never be seen, in km: the 420 the
+ * plate fades in over (terrain.frag's rim), plus as far as the tallest relief the slider
+ * allows (240 km, at 30x) hides or shows behind itself at the lowest tilt (25 degrees).
+ * Inside that every pixel of it used to be shaded and then drawn over.
+ */
+const COVERED_KM = 420 + 240 / Math.tan((25 * Math.PI) / 180);
 
 /**
  * @param {{ data: any, terrain: any, grid: number, occlusion: any }} opts  data: the world pack pair
@@ -52,7 +60,9 @@ export function createWorld({ data, terrain, grid, occlusion }) {
   u.uPool = { value: 1 };
 
   const cols = Math.max(16, Math.round((grid * sizeKm.w) / sizeKm.h));
-  const geometry = gridGeometry(cols, grid);
+  const plate = terrain.uniforms.uSizeKm.value;
+  const u0 = (plate.x / 2 - COVERED_KM) / sizeKm.w, v0 = (plate.y / 2 - COVERED_KM) / sizeKm.h;
+  const geometry = gridGeometry(cols, grid, [0, 0, 1, 1], [0.5 - u0, 0.5 - v0, 0.5 + u0, 0.5 + v0]);
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;
 

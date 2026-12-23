@@ -1,10 +1,9 @@
 // @ts-check
 // The terrain: one grid mesh displaced by the heightmap in the vertex shader, shaded by
 // the clay / paper fragment shader. Layer-agnostic: it knows textures, not layers.
-import {
-  BufferAttribute, BufferGeometry, Color, DoubleSide, GLSL3, Mesh, ShaderMaterial, Sphere, Vector2, Vector3, Vector4,
-} from 'three';
+import { Color, DoubleSide, GLSL3, Mesh, ShaderMaterial, Sphere, Vector2, Vector3, Vector4 } from 'three';
 import { lightDirection } from './camera-math.js';
+import { gridGeometry } from './grid.js';
 import frag from './shaders/terrain.frag.glsl?raw';
 import vert from './shaders/terrain.vert.glsl?raw';
 import { byteTexture, grainTexture, heightTexture, zeroTexture } from './textures.js';
@@ -35,35 +34,6 @@ export const PALETTE = {
   // is what a clay model looks like before anyone paints heights onto it.
   clay: '#e8cb9c',
 };
-
-/**
- * A (cols x rows)-quad grid with only a uv attribute; positions come from the heightmap.
- * `rect` = [u0, v0, u1, v1] covers part of the texture (the lifted block); default all of it.
- */
-export function gridGeometry(cols, rows, rect = [0, 0, 1, 1]) {
-  const nx = cols + 1, nz = rows + 1;
-  const uv = new Float32Array(nx * nz * 2);
-  for (let j = 0; j < nz; j++) {
-    for (let i = 0; i < nx; i++) {
-      const k = (j * nx + i) * 2;
-      uv[k] = rect[0] + (i / cols) * (rect[2] - rect[0]);
-      uv[k + 1] = rect[1] + (j / rows) * (rect[3] - rect[1]);
-    }
-  }
-  const index = new Uint32Array(cols * rows * 6);
-  let q = 0;
-  for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < cols; i++) {
-      const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
-      index[q++] = a; index[q++] = c; index[q++] = b;
-      index[q++] = b; index[q++] = c; index[q++] = d;
-    }
-  }
-  const g = new BufferGeometry();
-  g.setAttribute('uv', new BufferAttribute(uv, 2));
-  g.setIndex(new BufferAttribute(index, 1));
-  return g;
-}
 
 /**
  * @param {{ tierData: any, grid: number, sizeKm: { w: number, h: number }, occlusion: any }} opts

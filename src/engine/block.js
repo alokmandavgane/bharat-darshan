@@ -3,7 +3,7 @@
 // bounding box drawn with the terrain material restricted to that state, plus walls
 // along its traced outline so it reads as a slab lifted out of the country.
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, GLSL3, Group, Mesh, ShaderMaterial } from 'three';
-import { gridGeometry } from './terrain.js';
+import { gridGeometry } from './grid.js';
 import { byteTexture, heightTexture } from './textures.js';
 import wallFrag from './shaders/wall.frag.glsl?raw';
 import wallVert from './shaders/wall.vert.glsl?raw';
