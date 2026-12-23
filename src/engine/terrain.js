@@ -161,7 +161,9 @@ export function createTerrain({ tierData, grid, sizeKm, occlusion }) {
     const old = new Set(textures);
     const apply = (u) => {
       for (const [k, tex] of Object.entries(next)) if (!u[k].value || old.has(u[k].value)) u[k].value = tex;
-      u.uHeightTexel.value.set(1 / data.heights.width, 1 / data.heights.height);
+      // A block that already has its state's own heights keeps their texel size as well: a
+      // tier that lands after them would light its slopes from samples a third as far apart.
+      if (u.uHeight.value === height) u.uHeightTexel.value.set(1 / data.heights.width, 1 / data.heights.height);
       u.uBorderRangeKm.value = data.borders.header.range_px * data.borders.header.km_per_px;
       u.uBorderTexelKm.value = data.borders.header.km_per_px;
       if (data.edge) u.uEdgeRangeKm.value = data.edge.header.range_px * data.edge.header.km_per_px;
