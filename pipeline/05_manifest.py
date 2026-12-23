@@ -93,10 +93,11 @@ def main():
             with open(os.path.join(layers_dir, n), encoding='utf-8') as f:
                 L = json.load(f)
             # categories and marker ride along so the menu can draw a legend before the
-            # layer itself is fetched; the item bodies stay in the layer file.
+            # layer itself is fetched; the item bodies stay in the layer file, and so does
+            # the note, which only an unfolded legend shows (src/engine/index.js, publishNote).
             layers.append({k: L[k] for k in ('id', 'type', 'marker', 'size', 'title', 'icon', 'group',
                                              'default_on', 'count', 'reviewed', 'categories', 'anchored',
-                                             'fields', 'scale', 'height', 'unit', 'note', 'sources') if k in L}
+                                             'fields', 'scale', 'height', 'unit', 'sources') if k in L}
                           | {'path': f'layers/{n}'}
                           | ({'subgroup': eras[L['id']]} if L['id'] in eras else {}))
     world = {k: f'terrain/world-{k}.bin.gz' for k in ('heights', 'coast')

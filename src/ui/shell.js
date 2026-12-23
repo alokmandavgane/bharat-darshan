@@ -435,21 +435,17 @@ export function createShell(root, store, link = null) {
   // the head, so it is on every level of the stack and a reader inside a state card can
   // still look a colour up.
 
-  /** The layer whose legend is unfolded, or null. */
-  let openKey = null;
-
   stripMarks.addEventListener('click', (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest('button[data-layer]');
     if (!b) return;
-    openKey = openKey === b.dataset.layer ? null : b.dataset.layer;
-    renderStrip();
+    store.set('legend', store.get('legend') === b.dataset.layer ? null : b.dataset.layer);
   });
   stripAdd.addEventListener('click', () => {
     store.set('catalogue', true);
     if (store.get('sheet')?.snap === 'peek') store.set('sheetSnap', { name: 'half', t: performance.now() });
   });
   // A new page comes with its own layers; the legend that was open belongs to the last.
-  store.subscribe('plate', (id, prev) => { if (id !== prev) { openKey = null; store.set('catalogue', false); } });
+  store.subscribe('plate', (id, prev) => { if (id !== prev) { store.set('legend', null); store.set('catalogue', false); } });
 
   function renderStrip() {
     const catalog = store.get('catalog') || [];
@@ -458,7 +454,8 @@ export function createShell(root, store, link = null) {
     const rows = catalog.filter((l) => active.has(l.id) || own.has(l.id));
     // The catalogue is the strip, spelled out: the strip steps aside while it is open.
     strip.hidden = !rows.length || !!store.get('catalogue');
-    if (!rows.some((l) => l.id === openKey)) openKey = null;
+    if (!rows.some((l) => l.id === store.get('legend'))) store.set('legend', null);
+    const openKey = store.get('legend');
     stripMarks.replaceChildren();
     for (const layer of rows) {
       const on = active.has(layer.id);
@@ -499,7 +496,7 @@ export function createShell(root, store, link = null) {
     sw.className = 'switch';
     head.append(name, sw);
     stripLegend.appendChild(head);
-    const k = keyFor(layer, {});
+    const k = keyFor({ ...layer, note: store.get('notes')[layer.id] }, {});
     if (k) stripLegend.appendChild(k);
     else {
       const hintText = keyHint(layer);
@@ -1369,6 +1366,11 @@ export function createShell(root, store, link = null) {
     else if (wanted) store.set('plate', null);
   }).catch(() => {});
   store.subscribe('plates', () => { renderPoster(); queue(renderStrip); });
+  store.subscribe('legend', later(renderStrip));
+  store.subscribe('notes', (notes, was) => {
+    const id = store.get('legend');
+    if (id && notes[id] !== was?.[id]) queue(renderStrip);
+  });
   store.subscribe('plate', renderPoster);
   store.subscribe('viewport', () => renderScale(store.get('camera')));
   store.subscribe('sources', later(renderLayerList, renderStrip, renderSheet, renderCredits));

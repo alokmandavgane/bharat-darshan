@@ -364,6 +364,7 @@ export function createEngine({ canvas, store, labelContainer, markerContainer, l
       const done = (fn) => {
         loading.add(id);
         loadLayer(entry.path).then((data) => {
+          publishNote(data);
           fn(data);
           // A link can name an item before its layer has arrived. Fill it in now, and
           // give up on an id this layer turns out not to have.
@@ -399,6 +400,7 @@ export function createEngine({ canvas, store, labelContainer, markerContainer, l
         loading.add(id);
         loadLayer(entry.path)
           .then(async (data) => {
+            publishNote(data);
             if (!data.raster) {
               choroFiles.set(id, data);
             } else {
@@ -456,6 +458,17 @@ export function createEngine({ canvas, store, labelContainer, markerContainer, l
     const slug = lv?.name === 'state' ? store.get('regions')?.byId?.[lv.id]?.slug : null;
     for (const id of store.get('layers')?.active || []) {
       if (!lines?.has(id)) continue;
+
+  /** A layer's caveat, for its legend: it is in the layer's file, not in the catalogue. */
+  function publishNote(data) {
+    store.set('notes', { [data.id]: data.note || null });
+  }
+  /** The legend of a layer that is switched off can be unfolded too, before its file was ever needed. */
+  store.subscribe('legend', (id) => {
+    const entry = id && !loading.has(id) && !(id in store.get('notes')) && manifest?.layers?.find((l) => l.id === id);
+    if (entry) loadJson(entry.path).then(publishNote).catch((err) => console.warn(`note of ${id} skipped:`, err));
+  });
+
       const path = slug && lines.detailPath(id, slug);
       if (!path) { lines.setDetail(id, null); continue; }
       const key = `${id}:${slug}`;

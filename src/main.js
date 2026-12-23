@@ -54,6 +54,10 @@ const store = createStore({
   plate: url.plate,
   // The catalogue of layers, open on top of whatever level the sheet is at (PLAN.md D14).
   catalogue: false,
+  // The layer whose legend is unfolded under the strip, by id, or null; and each layer's
+  // caveat by id, null for one without, once the engine has read it from the layer's file.
+  legend: null,
+  notes: {},
   // What the clay looks like under everything else (PLAN.md section 5, "Base styles"):
   // `physical` hypsometric bands, or `plain` one warm clay for a thematic page. The open
   // page chooses it; no layer ever does.
