@@ -15,7 +15,7 @@ uniform float uHasStateEdge;   // 0 until the unit's package has arrived
 uniform sampler2D uBorders;    // r: internal, g: external border field, 255 on the line
 uniform float uBorderRangeKm;  // distance at which the border field reaches 0
 uniform float uBorderTexelKm;  // world size of one border-field texel
-uniform sampler2D uGrain;      // tiling noise
+uniform sampler2D uGrain;      // tiling noise, 128 texels a tile, mipmapped
 uniform vec2 uSizeKm;
 uniform float uExag;
 uniform float uGamma;
@@ -69,6 +69,40 @@ vec3 terrainNormal(vec2 uv) {
   float hd = lift(texture(uHeight, uv + vec2(0.0, t.y)).r);   // south
   vec2 texelKm = t * uSizeKm * uLocalRect.zw;
   return normalize(vec3((hl - hr) / (2.0 * texelKm.x), 1.0, (hu - hd) / (2.0 * texelKm.y)));
+}
+
+/**
+ * The clay's normal over one whole pixel. Zoomed out, a pixel spans two or three texels
+ * of the heights, and a normal taken at its centre alone picks one slope out of them: the
+ * relief comes out grainy and its light flickers as the model moves. Four normals across
+ * the pixel are the light it would really gather. Left as their mean, not normalised,
+ * because what follows is linear in it. (Mipmaps on the heights were measured against
+ * this and lose: they average the slopes away before the light sees them.)
+ * dx, dy: a quarter of a pixel in uv, taken by the caller outside any branch.
+ */
+vec3 pixelNormal(vec2 uv, vec2 dx, vec2 dy) {
+  vec2 texels = 4.0 * (abs(dx) + abs(dy)) / uHeightTexel;
+  if (max(texels.x, texels.y) < 1.25) return terrainNormal(uv);
+  return 0.25 * (terrainNormal(uv + dx + dy) + terrainNormal(uv + dx - dy)
+               + terrainNormal(uv - dx + dy) + terrainNormal(uv - dx - dy));
+}
+
+/**
+ * Paper grain, 0..1, fixed to the model and the same size on the screen at every zoom: a
+ * texel is one to two pixels. At one size on the ground it was a dozen texels to a pixel
+ * from the home view, which is static that crawled as the model turned, and blots ten
+ * pixels wide close up. Each doubling of the zoom has its own octave of the one texture;
+ * two are on show at a time and cross over as the camera moves, evened out so the grain
+ * keeps its strength half way. The turn between octaves hides the tile's repeat.
+ */
+float paperGrain(vec2 km) {
+  float octave = log2(uKmPerPx * 2.8);           // 2.8 texels to a km at octave 0
+  float k = floor(octave), f = octave - k;
+  float a = k * 2.4, b = a + 2.4;
+  vec2 p = km * (2.8 / 128.0) * exp2(-k);
+  float fine = texture(uGrain, mat2(cos(a), sin(a), -sin(a), cos(a)) * p).r;
+  float coarse = texture(uGrain, mat2(cos(b), sin(b), -sin(b), cos(b)) * p * 0.5).r;
+  return 0.5 + (mix(fine, coarse, f) - 0.5) / sqrt(f * f + (1.0 - f) * (1.0 - f));
 }
 
 vec3 bandColour(float h) {
@@ -225,7 +259,10 @@ void main() {
   float hole = uHole >= 0.0 ? 1.0 - step(0.5, abs(id - uHole)) : 0.0;
 
   // --- land: colour by height, lit by one soft light with wrap, creased by AO
-  vec3 n = terrainNormal(luv(vUv));
+  // The sea is a flat sheet painted over all of this, so it is spared the slopes.
+  vec2 at = luv(vUv), dx = dFdx(at) * 0.25, dy = dFdy(at) * 0.25;
+  vec3 n = vec3(0.0, 1.0, 0.0);
+  if (land > 0.0) n = pixelNormal(at, dx, dy);
   // The key light belongs to the room, not to the model: it stays over the viewer's
   // left shoulder as the model turns, so turning it is like turning a thing under a
   // lamp. It is also the cartographic rule -- light from the bottom of the screen makes
@@ -367,9 +404,8 @@ void main() {
 
   col = mix(col, uTable * 0.5, socket);
 
-  // --- paper grain in world space
-  float g = texture(uGrain, vPos.xz * 0.022).r;
-  col *= 0.94 + 0.12 * g * (1.0 - socket);
+  // --- paper grain, fixed to the model
+  col *= 0.94 + 0.12 * paperGrain(vPos.xz) * (1.0 - socket);
 
   // Dissolve into what is behind over the last 420 km of the data (premultiplied alpha)
   // instead of ending at a rim: on the backdrop, that is where the fine raster hands
