@@ -330,7 +330,7 @@ def main():
         p2 = os.path.join(out_dir, f'coast-{height}.bin.gz')
         p3 = os.path.join(args.out, 'regions', f'states-borders-{height}.bin.gz')
         p4 = os.path.join(args.out, 'regions', f'india-edge-{height}.bin.gz')
-        s1 = pack.write(p1, pack.encode_curve(h, HEIGHT_CURVE), 'int16', 'plane', kind='heights',
+        s1 = pack.write(p1, pack.encode_curve(h, HEIGHT_CURVE), 'int16', 'plane', split=True, kind='heights',
                         units='m', curve=HEIGHT_CURVE, km_per_px=km_per_px,
                         min=int(h16.min()), max=int(h16.max()), ocean_step_m=OCEAN_STEP_M,
                         land_threshold_m=-OCEAN_STEP_M / 2, source=f'terrarium z{args.zoom}, box {f}')

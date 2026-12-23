@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { decodePack, metresTable } from '../src/engine/pack.js';
 
 /** pack.py's write, without the gzip: residuals with wrapping arithmetic, then the bytes. */
-function encode(samples, width, height, channels, dtype, predictor, planar) {
+function encode(samples, width, height, channels, dtype, predictor, planar, split = false) {
   const Typed = dtype === 'int16' ? Int16Array : Uint8Array;
   const at = (x, y, c) => (x < 0 || y < 0 ? 0 : samples[(y * width + x) * channels + c]);
   const res = new Typed(samples.length);
@@ -24,13 +24,19 @@ function encode(samples, width, height, channels, dtype, predictor, planar) {
       }
     }
   }
-  const header = { width, height, channels, dtype, predictor, ...(planar ? { layout: 'planar' } : {}) };
+  const header = { width, height, channels, dtype: split ? 'int16-split' : dtype, predictor, ...(planar ? { layout: 'planar' } : {}) };
   const json = new TextEncoder().encode(JSON.stringify(header));
   const out = new Uint8Array(8 + json.length + res.byteLength);
   out.set(new TextEncoder().encode('BDR1'));
   new DataView(out.buffer).setUint32(4, json.length, true);
   out.set(json, 8);
-  out.set(new Uint8Array(res.buffer), 8 + json.length);
+  if (split) {
+    res.forEach((r, i) => {
+      const z = r >= 0 ? 2 * r : -2 * r - 1;
+      out[8 + json.length + i] = z & 255;
+      out[8 + json.length + res.length + i] = z >> 8;
+    });
+  } else out.set(new Uint8Array(res.buffer), 8 + json.length);
   return out;
 }
 
@@ -50,6 +56,11 @@ test('a planar pack decodes to the same samples as an interleaved one', () => {
       assert.deepEqual(Array.from(flat.data), Array.from(samples), `${dtype} ${predictor} interleaved`);
       assert.deepEqual(Array.from(planar.data), Array.from(samples), `${dtype} ${predictor} planar`);
       assert.equal(planar.data.constructor, Typed);
+      if (dtype === 'int16') {
+        const split = decodePack(encode(samples, width, height, channels, dtype, predictor, false, true));
+        assert.deepEqual(Array.from(split.data), Array.from(samples), `${predictor} split`);
+        assert.equal(split.data.constructor, Typed);
+      }
     }
   }
 });

@@ -203,7 +203,7 @@ def main():
                 meta |= {'coast_range_km': dem.COAST_RANGE_KM, 'ao': dem.ao_params()}
             if name == 'edge':
                 meta |= {'range_px': EDGE_RANGE_PX, 'zero': 128}
-            size += pack.write(os.path.join(out_root, rel), arr, dtype, predictor=pred,
+            size += pack.write(os.path.join(out_root, rel), arr, dtype, predictor=pred, split=name == 'heights',
                                kind=f'state-{name}', **meta)
             files[name] = rel
         total += size

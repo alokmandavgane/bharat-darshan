@@ -29,11 +29,20 @@ export function decodePack(raw) {
   const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
   const n = view.getUint32(4, true);
   const header = JSON.parse(new TextDecoder().decode(raw.subarray(8, 8 + n)));
-  const { width, height, channels, dtype, predictor } = header;
+  const { width, height, channels, predictor } = header;
+  const split = header.dtype === 'int16-split';
+  const dtype = split ? 'int16' : header.dtype;
   const count = width * height * channels;
   const body = raw.subarray(8 + n);
   let data;
-  if (dtype === 'uint8') {
+  if (split) {
+    // Zigzagged residuals, every low byte and then every high one (pack.py).
+    data = new Int16Array(count);
+    for (let i = 0; i < count; i++) {
+      const z = body[i] | (body[count + i] << 8);
+      data[i] = (z >>> 1) ^ -(z & 1);
+    }
+  } else if (dtype === 'uint8') {
     data = body.slice(0, count);
   } else if (dtype === 'int16') {
     const aligned = new Uint8Array(count * 2);
