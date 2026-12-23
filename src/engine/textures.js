@@ -2,10 +2,10 @@
 // Turns decoded packs into GPU textures. All data textures: no colour management,
 // no mipmaps, row 0 = north (flipY false), clamp to edge.
 import {
-  ClampToEdgeWrapping, DataTexture, DataUtils, HalfFloatType, LinearFilter, NearestFilter,
+  ClampToEdgeWrapping, DataTexture, HalfFloatType, LinearFilter, NearestFilter,
   RedFormat, RepeatWrapping, RGFormat, RGBAFormat, UnsignedByteType,
 } from 'three';
-import { metresTable } from './pack.js';
+import { halfHeights } from './pack.js';
 
 function finish(tex, filter) {
   tex.magFilter = filter;
@@ -19,32 +19,10 @@ function finish(tex, filter) {
   return tex;
 }
 
-/**
- * Every stored int16's half-float bits, indexed by the int16's own bits and decoded to
- * metres on the way (metresTable: a curve-stepped pack or plain metres): built once per
- * kind of pack (65,536 conversions, about 1 ms), it makes a whole tier's conversion a
- * table lookup per texel, half the time of converting each one, with the same bits.
- */
-const halfOf = new WeakMap();
-function halfTable(header) {
-  const metres = metresTable(header);
-  let t = halfOf.get(metres);
-  if (!t) {
-    t = new Uint16Array(65536);
-    for (let i = 0; i < 65536; i++) t[i] = DataUtils.toHalfFloat(metres[i]);
-    halfOf.set(metres, t);
-  }
-  return t;
-}
-
 /** Heights pack -> R16F metres. Half floats are exact to 2048 m and within 4 m at 8 km, fine for relief. */
 export function heightTexture(pack) {
-  const n = pack.width * pack.height;
-  const half = new Uint16Array(n);
-  const src = new Uint16Array(pack.data.buffer, pack.data.byteOffset, n);
-  const lut = halfTable(pack.header);
-  for (let i = 0; i < n; i++) half[i] = lut[src[i]];
-  return finish(new DataTexture(half, pack.width, pack.height, RedFormat, HalfFloatType), LinearFilter);
+  // The worker that decoded the pack made the texels too (pack.js).
+  return finish(new DataTexture(pack.half || halfHeights(pack), pack.width, pack.height, RedFormat, HalfFloatType), LinearFilter);
 }
 
 /** uint8 packs with 1, 2 or 4 channels. `nearest` for id maps that must not be interpolated. */

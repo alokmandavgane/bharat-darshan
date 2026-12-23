@@ -6,7 +6,8 @@
 // Run `npm test`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decodePack, metresTable } from '../src/engine/pack.js';
+import { DataUtils } from 'three';
+import { decodePack, halfHeights, metresTable, toHalf, unpack } from '../src/engine/pack.js';
 
 /** pack.py's write, without the gzip: residuals with wrapping arithmetic, then the bytes. */
 function encode(samples, width, height, channels, dtype, predictor, planar, split = false) {
@@ -78,4 +79,18 @@ test('heights decode to metres, on the curve or not', () => {
     assert.ok(Math.abs(t[code(h)] - h) <= tol, `${h} m comes back as ${t[code(h)]}`);
   }
   for (let q = 1; q < 2000; q++) assert.ok(t[q] > t[q - 1], 'codes rise with height');
+});
+
+test('height texels are the half floats three.js would make', async () => {
+  const curve = { gamma: 0.65, h_ref: 8000, step: 0.65 * (30 / 8000) ** 0.65 / 30 };
+  for (const header of [{}, { curve }]) {
+    const metres = metresTable(header);
+    for (let i = 0; i < 65536; i++) {
+      if (toHalf(metres[i]) !== DataUtils.toHalfFloat(metres[i])) assert.fail(`${metres[i]} m`);
+    }
+  }
+  const samples = Int16Array.from({ length: 35 }, (_, i) => (i - 5) * 90);
+  const pack = await unpack(encode(samples, 7, 5, 1, 'int16', 'plane', false, true));
+  assert.deepEqual(pack.half, halfHeights(pack));
+  assert.equal(pack.half[0], DataUtils.toHalfFloat(-450));
 });
